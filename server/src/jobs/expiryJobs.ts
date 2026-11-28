@@ -1,7 +1,7 @@
 import { CronJob } from 'cron';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import Proposal from '../models/Proposal';
+// import Proposal from '../models/Proposal'; // Not used
 import FractionalProposal from '../models/FractionalProposal';
 import Engagement from '../models/Engagement';
 import Lead from '../models/Lead';
@@ -42,7 +42,7 @@ const checkProposalExpiry = async () => {
 
     for (const proposal of expiredProposals) {
       proposal.status = 'expired';
-      proposal.expiredAt = new Date();
+      proposal.expiresAt = new Date();
       await proposal.save();
 
       // Update lead

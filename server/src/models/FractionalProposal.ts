@@ -41,6 +41,8 @@ export interface IFractionalProposal extends Document {
   // Metadata
   notes?: string;                              // Lawyer's notes to client
   clientNotes?: string;                        // Client's notes
+  reviewNotes?: string;                        // Admin review notes
+  reviewedBy?: mongoose.Types.ObjectId;        // Admin who reviewed
   createdAt: Date;
   updatedAt: Date;
 }
