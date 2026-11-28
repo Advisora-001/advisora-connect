@@ -8,7 +8,7 @@ import { useConfirmRenewal, useRenewalStatus } from "@/hooks/useFractional";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
 
-export default function ConfirmRenewalPage() {
+function ConfirmRenewalPageContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -197,5 +197,19 @@ export default function ConfirmRenewalPage() {
         )}
       </div>
     </div>
+  );
+}
+
+import { Suspense } from 'react';
+
+export default function ConfirmRenewalPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA]">
+        <div className="animate-spin w-10 h-10 border-2 border-[#1B2A4A] border-t-transparent rounded-full"></div>
+      </div>
+    }>
+      <ConfirmRenewalPageContent />
+    </Suspense>
   );
 }
