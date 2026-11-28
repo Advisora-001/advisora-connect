@@ -6,7 +6,6 @@ import Lead from '../models/Lead';
 import User from '../models/User';
 import ProfessionalProfile from '../models/ProfessionalProfile';
 import Subscription from '../models/Subscription';
-import Payment from '../models/Payment';
 
 // ============================================
 // Lawyer Analytics
@@ -77,7 +76,6 @@ export const getLawyerAnalytics = async (req: AuthRequest, res: Response) => {
     const totalClients = new Set(engagements.map(e => e.clientId.toString())).size;
 
     // Hours by category (last 30 days)
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const hoursByCategory: Record<string, number> = {};
     engagements.forEach(e => {
       e.hourEntries
@@ -123,7 +121,8 @@ export const getLawyerAnalytics = async (req: AuthRequest, res: Response) => {
         }
         clientRevenueMap[key].revenue += e.totalBilled || 0;
         clientRevenueMap[key].hours += e.hoursUsedTotal || 0;
-      });
+      }
+    });
 
     const topClients = Object.entries(clientRevenueMap)
       .sort((a, b) => b[1].revenue - a[1].revenue)
@@ -225,7 +224,6 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
     ]);
 
     // Revenue by month (last 12 months)
-    const now = new Date();
     const revenueByMonth = [];
     for (let i = 11; i >= 0; i--) {
       const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -295,7 +293,6 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
 
     // Revenue by month (last 12 months)
     const monthlyRevenue = [];
-    const now = new Date();
     for (let i = 11; i >= 0; i--) {
       const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0);
@@ -377,9 +374,9 @@ export const getClientAnalytics = async (req: AuthRequest, res: Response) => {
           lawyer: (e.lawyerId as any)?.userId?.firstName + ' ' + (e.lawyerId as any)?.userId?.lastName,
           hours: e.hoursUsedTotal,
           retainer: e.monthlyRetainer,
-        }),
+        })),
       },
-      engagements: engagements.map(e => ({
+      engagementList: engagements.map(e => ({
         id: e._id,
         lawyer: (e.lawyerId as any)?.userId?.firstName + ' ' + (e.lawyerId as any)?.userId?.lastName,
         status: e.status,
@@ -387,7 +384,7 @@ export const getClientAnalytics = async (req: AuthRequest, res: Response) => {
         hoursUsed: e.hoursUsedTotal,
         startDate: e.startDate,
         endDate: e.endDate,
-      }),
+      })),
     });
   } catch (error: any) {
     console.error('Get client analytics error:', error);
