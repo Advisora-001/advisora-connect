@@ -107,7 +107,10 @@ export default function ProposalDetailPage() {
   const statusColor = STATUS_COLORS[proposal.status] || "default";
   const expiry = getProposalExpiry(proposal.expiresAt);
   const lawyer = proposal.lawyerId;
-  const lawyerName = lawyer ? `${lawyer.firstName} ${lawyer.lastName}` : "Unknown Lawyer";
+  // Fix: firstName/lastName live on lawyer.userId, not lawyer directly
+  const lawyerName = lawyer?.userId
+    ? `${lawyer.userId.firstName} ${lawyer.userId.lastName}`
+    : "Unknown Lawyer";
   const lawyerPhoto = lawyer?.photo;
   const lawyerCity = lawyer?.city;
   const lawyerState = lawyer?.state;
@@ -234,7 +237,7 @@ export default function ProposalDetailPage() {
                 </div>
                 <div>
                   <p className="text-xs text-[#94A3B8] uppercase tracking-wide">Payment Terms</p>
-                  <p className="font-bold text-[#1B2A4A]">{PAYMENT_TERMS_LABELS[proposal.paymentTerms] || proposal.paymentTerms}</p>
+                  <p className="font-bold text-[#1B2A4A]">{proposal.paymentTerms ? PAYMENT_TERMS_LABELS[proposal.paymentTerms] : proposal.paymentTerms}</p>
                 </div>
               </div>
               {proposal.includesOutOfScopeRate && proposal.outOfScopeHourlyRate && (

@@ -762,7 +762,8 @@ export const RevenueResponseSchema = z.object({
   summary: RevenueSummarySchema,
 });
 
-export type RevenueResponse = z.infer<typeof RevenueResponseSchema>;
+
+
 
 export const PayoutSchema = z.object({
   _id: ObjectIdSchema,
@@ -957,9 +958,199 @@ export function isApiError(error: unknown): error is ApiError {
   return ApiErrorSchema.safeParse(error).success;
 }
 
+
+// ============================================
+// Engagement Types
+// ============================================
+
+export const HourEntrySchema = z.object({
+  date: ISODateStringSchema,
+  hours: z.number().min(0.25).max(24),
+  description: z.string(),
+  category: z.enum(['contract_review', 'meeting', 'research', 'drafting', 'consultation', 'compliance', 'governance', 'fundraising', 'ip_management', 'employment_law', 'other']),
+  billed: z.boolean().optional(),
+});
+
+export type HourEntry = z.infer<typeof HourEntrySchema>;
+
+export const MeetingSchema = z.object({
+  date: ISODateStringSchema,
+  duration: z.number().int().min(1),
+  type: z.enum(['video', 'audio', 'in-person']),
+  notes: z.string().optional(),
+  attendedBy: z.array(z.enum(['lawyer', 'client'])).optional(),
+});
+
+export type Meeting = z.infer<typeof MeetingSchema>;
+
+export const EngagementSchema = z.object({
+  _id: ObjectIdSchema,
+  lawyerId: z.object({
+    _id: ObjectIdSchema,
+    userId: z.object({
+      _id: ObjectIdSchema,
+      firstName: z.string(),
+      lastName: z.string(),
+      email: EmailSchema,
+      avatar: z.string().optional(),
+    }).optional(),
+    photo: z.string().optional(),
+    availableDays: z.array(z.string()).optional(),
+    availableFrom: z.string().optional(),
+    availableTo: z.string().optional(),
+    // Add optional fields that might be accessed
+    city: z.string().optional(),
+    state: z.string().optional(),
+    bio: z.string().optional(),
+    rating: z.number().min(0).max(5).optional(),
+    reviewCount: z.number().int().nonnegative().optional(),
+    fractionalGC: z.object({
+      isAvailable: z.boolean(),
+      monthlyRetainerMin: z.number().nonnegative(),
+      monthlyRetainerMax: z.number().nonnegative(),
+      hoursPerMonth: z.number().int().nonnegative(),
+      industries: z.array(z.string()),
+      companyStages: z.array(z.string()),
+      engagementTypes: z.array(z.string()),
+      scopeOfWork: z.array(z.string()),
+      minimumEngagementMonths: z.number().int().positive(),
+      autoRenew: z.boolean(),
+    }).optional(),
+  }).optional(),
+  clientId: z.object({
+    _id: ObjectIdSchema,
+    firstName: z.string(),
+    lastName: z.string(),
+    email: EmailSchema,
+  }).optional(),
+  monthlyRetainer: z.number(),
+  hoursPerMonth: z.number().int().min(1),
+  engagementMonths: z.number().int().min(1),
+  hoursUsedThisMonth: z.number().int().nonnegative().optional(),
+  hoursUsedTotal: z.number().int().nonnegative().optional(),
+  engagementType: z.string(),
+  startDate: ISODateStringSchema,
+  endDate: ISODateStringSchema,
+  autoRenew: z.boolean().optional(),
+  paymentTerms: z.enum(['monthly_advance', 'monthly_arrears', 'quarterly_advance']).optional(),
+  terminationNoticeDays: z.number().int().nonnegative().optional(),
+  scopeOfWork: z.array(z.string()),
+  customScope: z.string().optional(),
+  industries: z.array(z.string()),
+  companyStages: z.array(z.string()),
+  hourEntries: z.array(HourEntrySchema),
+  meetings: z.array(MeetingSchema),
+  status: z.enum(['active', 'paused', 'completed', 'terminated', 'expired']),
+  nextBillingDate: ISODateStringSchema.optional(),
+  totalBilled: z.number().nonnegative().optional(),
+});
+
+export type Engagement = z.infer<typeof EngagementSchema>;
+
+// ============================================
+// Renewal Status
+// ============================================
+
+export const RenewalStatusSchema = z.object({
+  autoRenew: z.boolean(),
+  endDate: ISODateStringSchema,
+  daysUntilEnd: z.number(),
+  canRenew: z.boolean(),
+  lastRenewalStatus: z.unknown().optional(),
+  engagement: EngagementSchema.optional(),
+});
+
+export type RenewalStatus = z.infer<typeof RenewalStatusSchema>;
+// ============================================
+// Fractional Proposal Types
+// ============================================
+
+export const HourSchema = z.object({
+  hours: z.number().min(0.25).max(24),
+  description: z.string(),
+  category: z.enum(['contract_review', 'meeting', 'research', 'drafting', 'consultation', 'compliance', 'governance', 'fundraising', 'ip_management', 'employment_law', 'other']).optional(),
+  billed: z.boolean().optional(),
+});
+
+export const FractionalProposalSchema = z.object({
+  _id: ObjectIdSchema,
+  lawyerId: z.object({
+    _id: ObjectIdSchema,
+    userId: z.object({
+      _id: ObjectIdSchema,
+      firstName: z.string(),
+      lastName: z.string(),
+      email: EmailSchema,
+      avatar: z.string().optional(),
+    }).optional(),
+    photo: z.string().optional(),
+    availableDays: z.array(z.string()).optional(),
+    availableFrom: z.string().optional(),
+    availableTo: z.string().optional(),
+    // Add optional fields that might be accessed
+    city: z.string().optional(),
+    state: z.string().optional(),
+    bio: z.string().optional(),
+    rating: z.number().min(0).max(5).optional(),
+    reviewCount: z.number().int().nonnegative().optional(),
+    fractionalGC: z.object({
+      isAvailable: z.boolean(),
+      monthlyRetainerMin: z.number().nonnegative(),
+      monthlyRetainerMax: z.number().nonnegative(),
+      hoursPerMonth: z.number().int().nonnegative(),
+      industries: z.array(z.string()),
+      companyStages: z.array(z.string()),
+      engagementTypes: z.array(z.string()),
+      scopeOfWork: z.array(z.string()),
+      minimumEngagementMonths: z.number().int().positive(),
+      autoRenew: z.boolean(),
+    }).optional(),
+  }).optional(),
+  clientId: z.object({
+    _id: ObjectIdSchema,
+    firstName: z.string(),
+    lastName: z.string(),
+    email: EmailSchema,
+  }).optional(),
+  monthlyRetainer: z.number(),
+  hoursPerMonth: z.number().int().min(1),
+  engagementMonths: z.number().int().min(1),
+  startDate: ISODateStringSchema,
+  autoRenew: z.boolean().optional(),
+  industries: z.array(z.string()),
+  companyStages: z.array(z.string()),
+  engagementType: z.string(),
+  scopeOfWork: z.array(z.string()),
+  customScope: z.string().optional(),
+  paymentTerms: z.enum(['monthly_advance', 'monthly_arrears', 'quarterly_advance']).optional(),
+  terminationNoticeDays: z.number().int().nonnegative().optional(),
+  includesOutOfScopeRate: z.boolean().optional(),
+  outOfScopeHourlyRate: z.number().nonnegative().optional(),
+  status: z.enum(['draft', 'sent', 'viewed', 'accepted', 'active', 'rejected', 'expired', 'withdrawn']),
+  sentAt: ISODateStringSchema.optional(),
+  viewedAt: ISODateStringSchema.optional(),
+  respondedAt: ISODateStringSchema.optional(),
+  acceptedAt: ISODateStringSchema.optional(),
+  rejectedAt: ISODateStringSchema.optional(),
+  rejectionReason: z.string().optional(),
+  expiresAt: ISODateStringSchema,
+  subscriptionId: ObjectIdSchema.optional(),
+  paystackRef: z.string().optional(),
+  notes: z.string().optional(),
+  clientNotes: z.string().optional(),
+  createdAt: ISODateStringSchema,
+  updatedAt: ISODateStringSchema,
+});
+
+export type FractionalProposal = z.infer<typeof FractionalProposalSchema>;
+
+
+
 export function isAuthResponse(data: unknown): data is AuthResponse {
   return AuthResponseSchema.safeParse(data).success;
 }
+
+
 
 // ============================================
 // Constants
@@ -969,8 +1160,8 @@ export const PLATFORM_FEE_AMOUNT = 10000; // ₦10,000
 
 export const PROFESSIONAL_CATEGORIES = {
   LEGAL: 'legal',
-  ACCOUNTING: 'accounting',
-  TAX: 'tax',
+  // ACCOUNTING: 'accounting',  // Removed - not needed for legal focus (kept for future)
+  // TAX: 'tax',               // Removed - not needed for legal focus (kept for future)
 } as const;
 
 export const USER_ROLES = {

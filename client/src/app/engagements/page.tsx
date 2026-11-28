@@ -47,10 +47,6 @@ export default function EngagementsPage() {
     billing: { totalBilled: 0, upcomingBillings: 0 },
   };
 
-  const handleViewEngagement = (engagementId: string) => {
-    router.push(`/engagements/${engagementId}`);
-  };
-
   if (!user) return null;
 
   return (
@@ -295,7 +291,8 @@ export default function EngagementsPage() {
                             >
                               Schedule Meeting
                             </Link>
-                          </>}
+                          </>
+                        )}
                         {engagement.status === "active" && (
                           <Button variant="outline" size="sm" onClick={() => {}}>
                             Pause

@@ -16,9 +16,11 @@ export default function ConfirmRenewalPage() {
   const action = searchParams.get("action"); // 'confirm' or 'decline'
   const confirmMutation = useConfirmRenewal();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [engagement, setEngagement] = useState<any>(null);
   const [showResult, setShowResult] = useState(false);
   const [resultAction, setResultAction] = useState<"confirm" | "decline" | null>(null);
+
+  // Fetch engagement details for display
+  const { data } = useRenewalStatus(proposalId || "", !!proposalId);
 
   useEffect(() => {
     if (!user) {
@@ -30,9 +32,27 @@ export default function ConfirmRenewalPage() {
       return;
     }
     // If action is provided in URL, process it
-    if (action && (action === "confirm" || action === "decline")) {
-      handleConfirm(action as "confirm" | "decline");
+    if (action === "confirm" || action === "decline") {
+      let cancelled = false;
+      (async () => {
+        setIsProcessing(true);
+        try {
+          await confirmMutation.mutateAsync({ id: proposalId, action });
+          if (!cancelled) {
+            setShowResult(true);
+            setResultAction(action);
+          }
+        } catch {
+          // Error handled by mutation
+        } finally {
+          if (!cancelled) setIsProcessing(false);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, router, proposalId, action]);
 
   const handleConfirm = async (action: "confirm" | "decline") => {
@@ -48,9 +68,6 @@ export default function ConfirmRenewalPage() {
       setIsProcessing(false);
     }
   };
-
-  // Fetch engagement details for display
-  const { data } = useRenewalStatus(proposalId || "", !!proposalId);
 
   if (!user) return null;
 

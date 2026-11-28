@@ -1,4 +1,4 @@
-import type { LawyerListItem } from '@/types/api';
+import type { LawyerListItem, Engagement, FractionalProposal } from '@/types/api';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -1489,7 +1489,7 @@ class ApiClient {
 
   // Get single proposal
   getFractionalProposal(id: string) {
-    return this.request<{ proposal: unknown }>(`/fractional/proposals/${id}`);
+    return this.request<{ proposal: FractionalProposal }>(`/fractional/proposals/${id}`);
   }
 
   // Client: Accept proposal
@@ -1519,7 +1519,7 @@ class ApiClient {
     if (params?.page) query.push(`page=${params.page}`);
     if (params?.limit) query.push(`limit=${params.limit}`);
     if (query.length > 0) url += `?${query.join('&')}`;
-    return this.request<{ engagements: Array<unknown>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
+    return this.request<{ engagements: Array<Engagement>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
   }
 
   // Client: Get my engagements
@@ -1530,12 +1530,12 @@ class ApiClient {
     if (params?.page) query.push(`page=${params.page}`);
     if (params?.limit) query.push(`limit=${params.limit}`);
     if (query.length > 0) url += `?${query.join('&')}`;
-    return this.request<{ engagements: Array<unknown>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
+    return this.request<{ engagements: Array<Engagement>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
   }
 
   // Get single engagement
   getEngagement(id: string) {
-    return this.request<{ engagement: unknown }>(`/engagements/${id}`);
+    return this.request<{ engagement: Engagement }>(`/engagements/${id}`);
   }
 
   // Engagement stats
@@ -1549,22 +1549,22 @@ class ApiClient {
 
   // Add hour entry
   addHourEntry(id: string, data: { date: string; hours: number; description: string; category: string }) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/${id}/hours`, { method: 'POST', body: data });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/${id}/hours`, { method: 'POST', body: data });
   }
 
   // Add meeting
   addMeeting(id: string, data: { date: string; duration: number; type: string; notes?: string; attendedBy?: string[] }) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/${id}/meetings`, { method: 'POST', body: data });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/${id}/meetings`, { method: 'POST', body: data });
   }
 
   // Update engagement status
   updateEngagementStatus(id: string, data: { status: string; reason?: string }) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/${id}/status`, { method: 'PUT', body: data });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/${id}/status`, { method: 'PUT', body: data });
   }
 
   // Renew engagement
   renewEngagement(id: string, data: { additionalMonths: number }) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/${id}/renew`, { method: 'POST', body: data });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/${id}/renew`, { method: 'POST', body: data });
   }
 
   // Admin: Get all engagements
@@ -1577,17 +1577,17 @@ class ApiClient {
     if (params?.page) query.push(`page=${params.page}`);
     if (params?.limit) query.push(`limit=${params.limit}`);
     if (query.length > 0) url += `?${query.join('&')}`;
-    return this.request<{ engagements: Array<unknown>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
+    return this.request<{ engagements: Array<Engagement>; pagination: { page: number; limit: number; total: number; pages: number } }>(url);
   }
 
   // Admin: Get single engagement
   getAdminEngagement(id: string) {
-    return this.request<{ engagement: unknown }>(`/engagements/admin/${id}`);
+    return this.request<{ engagement: Engagement }>(`/engagements/admin/${id}`);
   }
 
   // Admin: Update engagement
   updateAdminEngagement(id: string, data: { status?: string; notes?: string; autoRenew?: boolean; terminationNoticeDays?: number }) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/admin/${id}`, { method: 'PUT', body: data });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/admin/${id}`, { method: 'PUT', body: data });
   }
 
   // Check engagement expiry
@@ -1611,7 +1611,7 @@ class ApiClient {
 
   // Update auto-renewal setting
   updateAutoRenew(id: string, autoRenew: boolean) {
-    return this.request<{ message: string; engagement: unknown }>(`/engagements/${id}/auto-renew`, { method: 'PUT', body: { autoRenew } });
+    return this.request<{ message: string; engagement: Engagement }>(`/engagements/${id}/auto-renew`, { method: 'PUT', body: { autoRenew } });
   }
 
   // Get renewal status
@@ -1622,6 +1622,7 @@ class ApiClient {
       daysUntilEnd: number;
       canRenew: boolean;
       lastRenewalStatus: unknown;
+      engagement?: Engagement;
     }>(`/engagements/${id}/renewal-status`);
   }
 
@@ -1649,6 +1650,7 @@ class ApiClient {
         totalClients: number;
         activeClients: number;
         retentionRate: number;
+        items: Array<Engagement>;
       };
       hours: {
         totalLogged: number;
@@ -1667,11 +1669,12 @@ class ApiClient {
       topClients: Array<{ id: string; name: string; revenue: number; hours: number }>;
       recentActivity: Array<{ id: string; client: string; status: string; monthlyRetainer: number; lastActivity: string }>;
     }>('/analytics/lawyer');
+  }
 
   // Client Analytics
   getClientAnalytics() {
     return this.request<{
-      engagements: {
+      engagementStats: {
         total: number;
         active: number;
         completed: number;
@@ -1694,6 +1697,7 @@ class ApiClient {
         endDate: string;
       }>;
     }>('/analytics/client');
+  }
 
   // Admin Analytics
   getAdminAnalytics() {
@@ -1721,15 +1725,13 @@ class ApiClient {
         totalRevenue: number;
         engagementCount: number;
       }>;
-      charts: {
-        revenueByMonth: Array<{ month: string; revenue: number }>;
-      };
       growth: {
         lawyersGrowth: number;
         clientsGrowth: number;
         revenueGrowth: number;
       };
     }>('/analytics/admin');
+  }
 
   // ============================================
   // Admin: Fractional Proposals

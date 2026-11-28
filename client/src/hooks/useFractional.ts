@@ -263,13 +263,7 @@ export function useClientAnalytics() {
 }
 
 // Admin Analytics
-export function useAdminAnalytics() {
-  return useQuery({
-    queryKey: ['analytics', 'admin'],
-    queryFn: () => api.getAdminAnalytics(),
-    staleTime: 60000,
-  });
-}
+
 
 // ============================================
 // Engagement Renewal Hooks
@@ -281,9 +275,8 @@ export function useRequestRenewalConfirmation() {
 
   return useMutation({
     mutationFn: (id: string) => api.requestRenewalConfirmation(id),
-    onSuccess: (data) => {
+    onSuccess: () => {
       showToast.success('Renewal confirmation request sent to client');
-      queryClient.invalidateQueries({ queryKey: engagementKeys.detail(variables.id) });
     },
     onError: (error: any) => {
       showToast.error(error.response?.data?.message || 'Failed to send renewal request');

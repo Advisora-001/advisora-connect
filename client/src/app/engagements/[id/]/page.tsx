@@ -5,9 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useEngagement, useAddHourEntry, useAddMeeting, useUpdateEngagementStatus, useRenewEngagement } from "@/hooks/useFractional";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Input, Select } from "@/components/ui";
+import { Button, Card, CardHeader, CardTitle, CardContent, Badge, Input } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
-import { getProposalExpiry } from "@/lib/utils";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Active",
@@ -45,15 +44,6 @@ const MEETING_TYPES = [
   { value: "in-person", label: "In-Person" },
 ];
 
-function getProposalExpiry(expiresAt: string) {
-  const expiry = new Date(expiresAt);
-  const now = new Date();
-  const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { text: "Expired", expired: true };
-  if (diffDays === 0) return { text: "Expires today", expired: false };
-  return { text: `Expires in ${diffDays} day${diffDays !== 1 ? "s" : ""}`, expired: false };
-}
-
 export default function EngagementDetailPage() {
   const params = useParams();
   const engagementId = params.id as string;
@@ -62,7 +52,6 @@ export default function EngagementDetailPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "hours" | "meetings" | "billing">("overview");
   const [showLogHours, setShowLogHours] = useState(false);
   const [showScheduleMeeting, setShowScheduleMeeting] = useState(false);
-  const [rejectNotes, setRejectNotes] = useState("");
 
   const { data, isLoading, error, refetch } = useEngagement(engagementId, !!engagementId);
   const addHourEntry = useAddHourEntry();
@@ -83,11 +72,6 @@ export default function EngagementDetailPage() {
     type: "video",
     notes: "",
   });
-
-  // Helper to combine date and time for API
-  const getMeetingDateTime = () => {
-    return `${meetingForm.date}T${meetingForm.time}:00`;
-  };
 
   useEffect(() => {
     if (!user) {
@@ -138,7 +122,7 @@ export default function EngagementDetailPage() {
   };
 
   const handleUpdateStatus = async (newStatus: string) => {
-    const reason = newStatus === "terminated" ? prompt("Reason for termination (required):") : undefined;
+    const reason = newStatus === "terminated" ? (prompt("Reason for termination (required):") || undefined) : undefined;
     if (newStatus === "terminated" && !reason) return;
 
     try {
@@ -196,22 +180,6 @@ export default function EngagementDetailPage() {
   const lawyerName = lawyer?.userId ? `${lawyer.userId.firstName} ${lawyer.userId.lastName}` : "Unknown Lawyer";
   const clientName = client ? `${client.firstName} ${client.lastName}` : "Unknown Client";
   const lawyerPhoto = lawyer?.photo || lawyer?.userId?.avatar;
-
-  const STATUS_LABELS: Record<string, string> = {
-    active: "Active",
-    paused: "Paused",
-    completed: "Completed",
-    terminated: "Terminated",
-    expired: "Expired",
-  };
-
-  const STATUS_COLORS: Record<string, "success" | "warning" | "danger" | "info" | "default" | "outline"> = {
-    active: "success",
-    paused: "warning",
-    completed: "default",
-    terminated: "danger",
-    expired: "warning",
-  };
 
   return (
     <div className="min-h-screen bg-[#F5F7FA]">
@@ -394,7 +362,7 @@ export default function EngagementDetailPage() {
                   </div>
                   <div>
                     <p className="text-xs text-[#94A3B8] uppercase tracking-wide">Payment Terms</p>
-                    <p className="font-bold text-[#1B2A4A]">{engagement.paymentTerms?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}</p>
+                    <p className="font-bold text-[#1B2A4A]">{engagement.paymentTerms?.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#94A3B8] uppercase tracking-wide">Termination Notice</p>
@@ -414,7 +382,7 @@ export default function EngagementDetailPage() {
                     </div>
                   )}
                   {engagement.industries?.length > 0 && (
-                    <div>
+                    <div className="mt-3">
                       <p className="text-xs text-[#94A3B8] uppercase tracking-wide mb-2">Industries</p>
                       <div className="flex flex-wrap gap-2">
                         {engagement.industries.map((ind: string) => (
@@ -424,7 +392,7 @@ export default function EngagementDetailPage() {
                     </div>
                   )}
                   {engagement.companyStages?.length > 0 && (
-                    <div>
+                    <div className="mt-3">
                       <p className="text-xs text-[#94A3B8] uppercase tracking-wide mb-2">Company Stages</p>
                       <div className="flex flex-wrap gap-2">
                         {engagement.companyStages.map((stage: string) => (
@@ -433,6 +401,7 @@ export default function EngagementDetailPage() {
                       </div>
                     </div>
                   )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -455,7 +424,7 @@ export default function EngagementDetailPage() {
                       <div key={index} className="p-4 bg-[#F5F7FA] rounded-lg border border-[#E5EAF0]">
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                           <div className="flex flex-wrap gap-2">
-                            <Badge variant="info" size="xs">{entry.category.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}</Badge>
+                            <Badge variant="info" size="xs">{entry.category.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}</Badge>
                             <span className="font-semibold text-[#1B2A4A]">{entry.hours} hrs</span>
                           </div>
                           <div className="flex items-center gap-4 text-sm text-[#667085]">
@@ -477,44 +446,7 @@ export default function EngagementDetailPage() {
                 )}
               </CardContent>
             </Card>
-
-            {/* Log Hours Modal */}
-            {showLogHours && (
-              <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl animate-fadeIn">
-                  <h3 className="text-xl font-semibold text-[#1B2A4A] mb-4">Log Hours</h3>
-                  <form onSubmit={handleLogHours} className="space-y-4">
-                    <Input label="Date" type="date" value={hourForm.date} onChange={(e) => setHourForm({ ...hourForm, date: e.target.value })} />
-                    <Input label="Hours" type="number" step="0.25" min="0.25" max="24" value={hourForm.hours} onChange={(e) => setHourForm({ ...hourForm, hours: e.target.value })} placeholder="e.g., 2.5" />
-                    <Input label="Category" {...register("category")} error={errors.category?.message}>
-                      <select {...register("category")} className="w-full px-4 py-2.5 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] bg-white text-sm">
-                        {HOUR_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}</option>)}
-                      </select>
-                    </Input>
-                    <div>
-                      <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Description</label>
-                      <textarea
-                        value={hourForm.description}
-                        onChange={(e) => setHourForm({ ...hourForm, description: e.target.value })}
-                        rows={3}
-                        className="w-full px-4 py-3 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] text-sm resize-none"
-                        placeholder="Describe the work performed..."
-                        required
-                      />
-                    </div>
-                    <div className="flex gap-3">
-                      <Button type="button" variant="outline" onClick={() => setShowLogHours(false)} className="flex-1">
-                        Cancel
-                      </Button>
-                      <Button type="submit" variant="primary" disabled={addHourEntry.isPending} className="flex-1">
-                        {addHourEntry.isPending ? "Logging..." : "Log Hours"}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-          </Card>
+          </div>
         )}
 
         {/* Meetings Tab */}
@@ -561,44 +493,7 @@ export default function EngagementDetailPage() {
                 )}
               </CardContent>
             </Card>
-
-            {/* Schedule Meeting Modal */}
-            {showScheduleMeeting && (
-              <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl animate-fadeIn">
-                  <h3 className="text-xl font-semibold text-[#1B2A4A] mb-4">Schedule Meeting</h3>
-                  <form onSubmit={handleScheduleMeeting} className="space-y-4">
-                    <Input label="Date" type="datetime-local" value={meetingForm.date} onChange={(e) => setMeetingForm({ ...meetingForm, date: e.target.value })} />
-                    <Input label="Duration (minutes)" type="number" value={meetingForm.duration} onChange={(e) => setMeetingForm({ ...meetingForm, duration: e.target.value })} placeholder="60" min="15" max="480" step="15" />
-                    <div>
-                      <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Type</label>
-                      <select value={meetingForm.type} onChange={(e) => setMeetingForm({ ...meetingForm, type: e.target.value })} className="w-full px-4 py-2.5 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] bg-white text-sm">
-                        {MEETING_TYPES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Notes (Optional)</label>
-                      <textarea
-                        value={meetingForm.notes}
-                        onChange={(e) => setMeetingForm({ ...meetingForm, notes: e.target.value })}
-                        rows={3}
-                        className="w-full px-4 py-3 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] text-sm resize-none"
-                        placeholder="Agenda, preparation needed, etc."
-                      />
-                    </div>
-                    <div className="flex gap-3">
-                      <Button type="button" variant="outline" onClick={() => setShowScheduleMeeting(false)} className="flex-1">
-                        Cancel
-                      </Button>
-                      <Button type="submit" variant="primary" disabled={addMeeting.isPending} className="flex-1">
-                        {addMeeting.isPending ? "Scheduling..." : "Schedule Meeting"}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-          </Card>
+          </div>
         )}
 
         {/* Billing Tab */}
@@ -644,7 +539,7 @@ export default function EngagementDetailPage() {
           </div>
         )}
 
-        {/* Log Hours Modal */}
+        {/* Log Hours Modal (single source of truth) */}
         {showLogHours && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl animate-fadeIn">
@@ -655,7 +550,7 @@ export default function EngagementDetailPage() {
                 <div>
                   <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Category</label>
                   <select value={hourForm.category} onChange={(e) => setHourForm({ ...hourForm, category: e.target.value })} className="w-full px-4 py-2.5 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] bg-white text-sm">
-                    {HOUR_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}</option>)}
+                    {HOUR_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}</option>)}
                   </select>
                 </div>
                 <div>
@@ -682,7 +577,7 @@ export default function EngagementDetailPage() {
           </div>
         )}
 
-        {/* Schedule Meeting Modal */}
+        {/* Schedule Meeting Modal (single source of truth) */}
         {showScheduleMeeting && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl p-6 max-w-md w-full shadow-xl animate-fadeIn">

@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useLawyerAnalytics } from "@/hooks/useFractional";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Link } from "@/components/ui";
+import Link from "next/link";
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -115,15 +116,7 @@ export default function AnalyticsPage() {
     { id: "proposals", label: "Proposals" },
     { id: "hours", label: "Hours" },
     { id: "clients", label: "Clients" },
-  ];
-
-  const STATUS_COLORS: Record<string, "success" | "warning" | "danger" | "info" | "default" | "outline"> = {
-    active: "success",
-    paused: "warning",
-    completed: "default",
-    terminated: "danger",
-    expired: "warning",
-  };
+  ] as const;
 
   return (
     <div className="min-h-screen bg-[#F5F7FA]">
@@ -322,7 +315,7 @@ export default function AnalyticsPage() {
                       </Card>
                     ))}
                   </div>
-                ) : data?.engagements.length === 0 ? (
+                ) : data?.engagements?.items?.length === 0 ? (
                   <div className="text-center py-16 bg-white rounded-xl border border-[#E5EAF0]">
                     <svg className="w-16 h-16 mx-auto text-[#E5EAF0] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -335,7 +328,7 @@ export default function AnalyticsPage() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {data?.engagements.map((engagement: any) => {
+                    {data?.engagements?.items?.map((engagement: any) => {
                       const statusColor = STATUS_COLORS[engagement.status] || "default";
                       const lawyer = engagement.lawyerId;
                       const client = engagement.clientId;
@@ -359,7 +352,7 @@ export default function AnalyticsPage() {
                                 </div>
                                 <div>
                                   <h3 className="font-semibold text-[#1B2A4A]">{lawyerName}</h3>
-                                  <p className="text-sm text-[#667085]">{lawyerCity}, {lawyerState}</p>
+                                  <p className="text-sm text-[#667085]">{lawyer?.city || ""}, {lawyer?.state || ""}</p>
                                 </div>
                               </div>
 
@@ -434,9 +427,9 @@ export default function AnalyticsPage() {
                       );
                     })}
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                )}
+              </CardContent>
+            </Card>
           </div>
         )}
 
@@ -542,7 +535,6 @@ export default function AnalyticsPage() {
                           </div>
                         </div>
                       ))}
-                    </div>
                   </div>
                 ) : (
                   <p className="text-center text-[#667085] py-8">No hours logged yet</p>
@@ -562,9 +554,9 @@ export default function AnalyticsPage() {
                 <CardTitle>Client List</CardTitle>
               </CardHeader>
               <CardContent>
-                {data?.engagements.length > 0 ? (
+                {(data?.engagements?.items?.length ?? 0) > 0 ? (
                   <div className="space-y-3">
-                    {data?.engagements.map((engagement: any) => {
+                    {data?.engagements?.items?.map((engagement: any) => {
                       const client = engagement.clientId;
                       const clientName = client ? `${client.firstName} ${client.lastName}` : "Unknown Client";
                       const clientEmail = client?.email;
@@ -600,21 +592,22 @@ export default function AnalyticsPage() {
                               </Link>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="text-center py-16 bg-white rounded-xl border border-[#E5EAF0]">
-                      <svg className="w-16 h-16 mx-auto text-[#E5EAF0] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No clients yet</h3>
-                      <p className="text-[#667085] mb-6">You don't have any fractional GC engagements yet.</p>
-                      <Link href="/fractional/request" className="inline-block bg-[#00A6A6] text-white px-6 py-3 rounded-lg hover:bg-[#008F8F] transition-colors font-semibold">
-                        Request Fractional GC
-                      </Link>
-                    </div>
-                  )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-16 bg-white rounded-xl border border-[#E5EAF0]">
+                    <svg className="w-16 h-16 mx-auto text-[#E5EAF0] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No clients yet</h3>
+                    <p className="text-[#667085] mb-6">You don't have any fractional GC engagements yet.</p>
+                    <Link href="/fractional/request" className="inline-block bg-[#00A6A6] text-white px-6 py-3 rounded-lg hover:bg-[#008F8F] transition-colors font-semibold">
+                      Request Fractional GC
+                    </Link>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -622,17 +615,4 @@ export default function AnalyticsPage() {
       </div>
     </div>
   );
-}
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function formatNumber(num: number) {
-  return new Intl.NumberFormat('en-NG').format(num);
 }

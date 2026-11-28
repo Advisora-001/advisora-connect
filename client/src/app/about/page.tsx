@@ -211,6 +211,126 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Team Members */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-accent">
+              Meet Our Team
+            </h2>
+            <p className="text-gray-600 mt-3 max-w-2xl mx-auto">
+              Our experienced team of legal professionals, finance experts, and technology leaders is committed to connecting Africa with trusted legal expertise.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Adejumoke Ajala */}
+            <div className="bg-white rounded-xl shadow-lg border-2 border-primary/10 p-6 hover:shadow-xl transition-shadow">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-24 h-24 rounded-full overflow-hidden mb-4 border-2 border-accent">
+                  <img
+                    src="/Adejumoke-ajala.jpeg"
+                    alt="Adejumoke Ajala"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h3 className="text-xl font-bold text-accent mb-1">Adejumoke Ajala</h3>
+                <p className="text-[#C5A55A] font-semibold mb-2">Founder & CEO</p>
+                <p className="text-gray-600 text-sm mb-2">
+                  Nigerian legal practitioner with over 20 years experience in corporate and commercial law.
+                </p>
+                <button 
+                  onClick={() => {
+                    const el = document.getElementById('bio-aje');
+                    if (el) {
+                      el.classList.toggle('hidden');
+                      el.previousElementSibling?.classList.toggle('rotate-180');
+                    }
+                  }}
+                  className="text-[#C5A55A] text-sm font-medium hover:underline"
+                >
+                  Read more
+                </button>
+                <div id="bio-aje" className="mt-3 text-gray-600 text-sm hidden">
+                  <p className="mb-2">Her experience spans corporate strategy, regulatory compliance, risk management, entrepreneurship and organisational development.</p>
+                  <p className="mb-2">Senior Vice President, Site Acquisition (SAQ) and Administration, providing strategic leadership and managing multidisciplinary teams.</p>
+                  <p>She brings a blend of legal expertise, corporate leadership and a practical, solution-oriented approach to business growth.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Afeez Adebimpe */}
+            <div className="bg-white rounded-xl shadow-lg border-2 border-primary/10 p-6 hover:shadow-xl transition-shadow">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-24 h-24 rounded-full overflow-hidden mb-4 border-2 border-accent">
+                  <img
+                    src="/Afeez-adebimpe.jpeg"
+                    alt="Afeez Adebimpe"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h3 className="text-xl font-bold text-accent mb-1">Afeez Adebimpe, ACA, ACTI</h3>
+                <p className="text-[#C5A55A] font-semibold mb-2">Finance Executive & Strategic Business Advisor</p>
+                <p className="text-gray-600 text-sm mb-2">
+                  Finance executive with over a decade of experience in financial leadership and governance.
+                </p>
+                <button 
+                  onClick={() => {
+                    const el = document.getElementById('bio-adebimpe');
+                    if (el) {
+                      el.classList.toggle('hidden');
+                      el.previousElementSibling?.classList.toggle('rotate-180');
+                    }
+                  }}
+                  className="text-[#C5A55A] text-sm font-medium hover:underline"
+                >
+                  Read more
+                </button>
+                <div id="bio-adebimpe" className="mt-3 text-gray-600 text-sm hidden">
+                  <p className="mb-2">Having worked across three of the Big Four accounting firms and senior corporate roles, he has supported organisations across multiple sectors including financial services, aviation, telecommunications, healthcare, fintech and energy.</p>
+                  <p className="mb-2">Formerly Deputy Director, Group Finance Control at Finchglow Holdings and current Finance Leader for the TTS Nigeria Program.</p>
+                  <p>Also Partner at ASC Chartered Accountants and Co-Founder of SyncTax Technology Limited.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Fejiro Enemodia */}
+            <div className="bg-white rounded-xl shadow-lg border-2 border-primary/10 p-6 hover:shadow-xl transition-shadow">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-24 h-24 rounded-full overflow-hidden mb-4 border-2 border-accent">
+                  <img
+                    src="/Fejiro-enemodia.jpg"
+                    alt="Fejiro Enemodia"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h3 className="text-xl font-bold text-accent mb-1">Fejiro Enemodia</h3>
+                <p className="text-[#C5A55A] font-semibold mb-2">Chief Technology Officer</p>
+                <p className="text-gray-600 text-sm mb-2">
+                  Leading the platform's digital infrastructure and technical operations.
+                </p>
+                <button 
+                  onClick={() => {
+                    const el = document.getElementById('bio-enemodia');
+                    if (el) {
+                      el.classList.toggle('hidden');
+                      el.previousElementSibling?.classList.toggle('rotate-180');
+                    }
+                  }}
+                  className="text-[#C5A55A] text-sm font-medium hover:underline"
+                >
+                  Read more
+                </button>
+                <div id="bio-enemodia" className="mt-3 text-gray-600 text-sm hidden">
+                  <p className="mb-2">Responsible for building, maintaining and improving the platform's digital infrastructure.</p>
+                  <p>Ensuring seamless user experience, system reliability and efficient access to legal professionals through innovative technology solutions.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-16 md:py-20 bg-accent text-white text-center">
         <div className="max-w-3xl mx-auto px-4">
