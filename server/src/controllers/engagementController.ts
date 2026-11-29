@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
+import mongoose from 'mongoose';
 import Engagement from '../models/Engagement';
 import ProfessionalProfile from '../models/ProfessionalProfile';
 import User from '../models/User';
@@ -239,7 +240,7 @@ export const updateEngagementStatus = async (req: AuthRequest, res: Response) =>
     engagement.statusHistory.push({
       status,
       changedAt: new Date(),
-      changedBy: req.user?._id,
+      changedBy: req.user!._id,
       reason: reason || `Status changed from ${oldStatus} to ${status}`,
     });
 
@@ -301,7 +302,7 @@ export const renewEngagement = async (req: AuthRequest, res: Response) => {
     engagement.statusHistory.push({
       status: 'renewed',
       changedAt: new Date(),
-      changedBy: req.user?._id,
+      changedBy: req.user!._id,
       reason: `Engagement renewed for ${engagement.engagementMonths} months`,
     });
 
@@ -475,7 +476,7 @@ export const updateAdminEngagement = async (req: AuthRequest, res: Response) => 
       engagement.statusHistory.push({
         status,
         changedAt: new Date(),
-        changedBy: req.user?._id,
+        changedBy: req.user!._id,
         reason: `Admin updated status to ${status}`,
       });
     }
@@ -625,7 +626,7 @@ export const confirmRenewal = async (req: AuthRequest, res: Response) => {
       engagement.statusHistory.push({
         status: 'renewal_confirmed',
         changedAt: new Date(),
-        changedBy: req.user?._id,
+        changedBy: req.user!._id,
         reason: 'Client confirmed auto-renewal',
       });
       await engagement.save();
@@ -651,7 +652,7 @@ export const confirmRenewal = async (req: AuthRequest, res: Response) => {
       engagement.statusHistory.push({
         status: 'renewal_declined',
         changedAt: new Date(),
-        changedBy: req.user?._id,
+        changedBy: req.user!._id,
         reason: 'Client declined auto-renewal',
       });
       await engagement.save();
@@ -703,7 +704,7 @@ export const updateAutoRenew = async (req: AuthRequest, res: Response) => {
     engagement.statusHistory.push({
       status: autoRenew ? 'auto_renew_enabled' : 'auto_renew_disabled',
       changedAt: new Date(),
-      changedBy: req.user?._id,
+      changedBy: req.user!._id,
       reason: autoRenew ? 'Auto-renewal enabled' : 'Auto-renewal disabled',
     });
     await engagement.save();
