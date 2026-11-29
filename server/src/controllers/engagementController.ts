@@ -1,13 +1,12 @@
-// ... existing imports ...
-import { sendEngagementRenewalConfirmationEmail, sendEngagementRenewalReminderEmail } from '../services/email';
+import { Request, Response } from 'express';
+import { AuthRequest } from '../middleware/auth';
+import Engagement from '../models/Engagement';
+import ProfessionalProfile from '../models/ProfessionalProfile';
+import User from '../models/User';
+import { sendEmail } from '../services/email';
+import { createNotification } from './notificationController';
 
-// ... existing code ...
 
-// Add these new functions at the end of the file:
-
-// ============================================
-// Renewal Confirmation Flow
-// ============================================
 
 // @desc    Request renewal confirmation from client
 // @route   POST /api/engagements/:id/request-renewal
@@ -52,7 +51,7 @@ export const requestRenewalConfirmation = async (req: AuthRequest, res: Response
             <div style="background-color: #f8f9fa; padding: 40px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
               <h2 style="color: #1B2A4A; margin-top: 0;">Engagement Renewal Confirmation Required</h2>
               <p>Hi ${client.firstName},</p>
-              <p>Your fractional GC engagement with <strong>${(proposal.lawyerId as any)?.userId?.firstName} ${(proposal.lawyerId as any)?.userId?.lastName}</strong> is set to auto-renew in 30 days.</p>
+              <p>Your fractional GC engagement with <strong>${(engagement.lawyerId as any)?.userId?.firstName} ${(engagement.lawyerId as any)?.userId?.lastName}</strong> is set to auto-renew in 30 days.</p>
               <div style="background-color: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #00A6A6;">
                 <p style="margin: 0 0 10px 0;"><strong>Current End Date:</strong> ${new Date(engagement.endDate).toLocaleDateString()}</p>
                 <p style="margin: 0 0 10px 0;"><strong>Monthly Retainer:</strong> ₦${engagement.monthlyRetainer.toLocaleString()}</p>

@@ -525,3 +525,82 @@ export const testEmailConnection = async (testEmail: string): Promise<{ success:
     return { success: false, message: `Email test failed: ${error.message}` };
   }
 };
+
+
+
+// ============================================
+// Engagement Renewal Emails
+// ============================================
+
+export const sendEngagementRenewalConfirmationEmail = async (email: string, clientName: string, data: {
+  lawyerName: string;
+  endDate: Date;
+  monthlyRetainer: number;
+  engagementMonths: number;
+  confirmationUrl: string;
+}): Promise<boolean> => {
+  const subject = 'Engagement Renewal Confirmation Required - Advisora Connect';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="background-color: #00A6A6; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 28px;">Advisora Connect</h1>
+        <p style="margin: 10px 0 0 0; opacity: 0.9;">Engagement Renewal Confirmation</p>
+      </div>
+      <div style="background-color: #f8f9fa; padding: 40px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
+        <h2 style="color: #1B2A4A; margin-top: 0;">Engagement Renewal Confirmation Required</h2>
+        <p>Hi ${clientName},</p>
+        <p>Your fractional GC engagement with <strong>${data.lawyerName}</strong> is set to auto-renew in 30 days.</p>
+        <div style="background-color: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #00A6A6;">
+          <p style="margin: 0 0 10px 0;"><strong>Current End Date:</strong> ${new Date(data.endDate).toLocaleDateString()}</p>
+          <p style="margin: 0 0 10px 0;"><strong>Monthly Retainer:</strong> ₦${data.monthlyRetainer.toLocaleString()}</p>
+          <p style="margin: 0 0 10px 0;"><strong>New End Date (if renewed):</strong> ${new Date(new Date(data.endDate).setMonth(new Date(data.endDate).getMonth() + data.engagementMonths)).toLocaleDateString()}</p>
+        </div>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${data.confirmationUrl}?action=confirm" style="background-color: #5DBB63; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin-right: 10px;">Confirm Renewal</a>
+          <a href="${data.confirmationUrl}?action=decline" style="background-color: #EF4444; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; margin-left: 10px;">Decline Renewal</a>
+        </div>
+        <p style="color: #666; font-size: 14px;">Please respond before the renewal date. If no action is taken, the engagement will auto-renew based on your current settings.</p>
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Advisora Connect. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject: 'Engagement Renewal Confirmation Required - Advisora Connect', html });
+};
+
+export const sendEngagementRenewalReminderEmail = async (email: string, userName: string, data: {
+  lawyerName: string;
+  endDate: Date;
+  monthlyRetainer: number;
+  engagementMonths: number;
+  engagementId: string;
+}): Promise<boolean> => {
+  const subject = 'Engagement Renewal Approaching - Advisora Connect';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="background-color: #00A6A6; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 28px;">Advisora Connect</h1>
+        <p style="margin: 10px 0 0 0; opacity: 0.9;">Engagement Renewal</p>
+      </div>
+      <div style="background-color: #f8f9fa; padding: 40px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
+        <h2 style="color: #1B2A4A; margin-top: 0;">Engagement Renewal Approaching</h2>
+        <p>Hi ${userName},</p>
+        <p>Your fractional GC engagement with <strong>${data.lawyerName}</strong> is set to auto-renew in 30 days.</p>
+        <div style="background-color: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #00A6A6;">
+          <p style="margin: 0 0 10px 0;"><strong>Current End Date:</strong> ${new Date(data.endDate).toLocaleDateString()}</p>
+          <p style="margin: 0 0 10px 0;"><strong>Monthly Retainer:</strong> ₦${data.monthlyRetainer.toLocaleString()}</p>
+          <p style="margin: 0 0 10px 0;"><strong>Commitment:</strong> ${data.engagementMonths} months</p>
+        </div>
+        <p>If you wish to modify or cancel the renewal, please log in to your dashboard.</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${process.env.FRONTEND_URL}/engagements/${data.engagementId}" style="background-color: #00A6A6; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">View Engagement</a>
+        </div>
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Advisora Connect. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject: 'Engagement Renewal Approaching - Advisora Connect', html });
+};
