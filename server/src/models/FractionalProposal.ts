@@ -116,6 +116,8 @@ const fractionalProposalSchema = new Schema<IFractionalProposal>(
     // Metadata
     notes: { type: String, maxlength: 2000 },
     clientNotes: { type: String, maxlength: 2000 },
+    reviewNotes: { type: String, maxlength: 2000 },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
 );
