@@ -13,8 +13,6 @@ import { ProfessionalCategory } from "@/types/api";
 
 const categoryTabs = [
   { key: 'legal', label: 'Legal', icon: '⚖️' },
-  { key: 'accounting', label: 'Accounting', icon: '📊' },
-  { key: 'tax', label: 'Tax', icon: '🧾' },
 ];
 
 // Get unique states for filter
@@ -60,14 +58,6 @@ function ProfessionalsContent() {
         "NGO & Non-Profit Law", "Public Procurement", "Government Relations & Public Sector",
         "Fractional General Counsel",
       ],
-      accounting: [
-        "Tax Preparation", "Bookkeeping", "Audit & Assurance",
-        "Financial Planning", "Corporate Accounting",
-      ],
-      tax: [
-        "Personal Tax", "Business Tax", "International Tax",
-        "VAT & Indirect Tax", "Tax Controversy",
-      ],
     };
     setSpecializations(specializationMap[activeCategory] || []);
   }, [activeCategory]);
@@ -87,7 +77,7 @@ function ProfessionalsContent() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-[#1B2A4A] tracking-tight">Find Professionals</h1>
-        <p className="text-[#667085] mt-1">Browse our directory of verified professionals across Legal, Accounting & Tax</p>
+        <p className="text-[#667085] mt-1">Browse our directory of verified legal professionals</p>
       </div>
 
       {/* Category Tabs */}

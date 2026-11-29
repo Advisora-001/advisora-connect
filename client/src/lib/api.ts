@@ -130,7 +130,7 @@ class ApiClient {
     lastName: string;
     email: string;
     password: string;
-    role: 'client' | 'lawyer' | 'professional';
+    role: 'client' | 'lawyer';
     termsAccepted: boolean;
     policiesAccepted: boolean;
     fractionalGCOffered?: boolean;
@@ -270,7 +270,7 @@ class ApiClient {
   }
 
   // ============================================
-  // Professionals (Lawyers, Accountants, Tax Consultants)
+  // Professionals (Lawyers only)
   // ============================================
 
   getProfessionals(params?: Record<string, string>) {
@@ -279,13 +279,12 @@ class ApiClient {
       if (value && value !== 'undefined') queryParams.set(key, value);
     });
     const query = queryParams.toString();
-    const endpoint = params?.category === 'legal' ? '/lawyers' : '/professionals';
 
     return this.request<{
       count: number;
       professionals?: LawyerListItem[];
       lawyers?: LawyerListItem[];
-    }>(`${endpoint}${query ? `?${query}` : ''}`).then(({ count, professionals, lawyers }) => ({
+    }>(`/lawyers${query ? `?${query}` : ''}`).then(({ count, professionals, lawyers }) => ({
       count,
       professionals: professionals || lawyers || [],
     }));

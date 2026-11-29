@@ -49,54 +49,55 @@ const seedCategories = async () => {
       serviceTypes: ['consultation', 'document_review', 'document_preparation', 'representation'],
       consultationModes: ['video', 'audio', 'in-person'],
     },
-    {
-      key: 'accounting',
-      label: 'Accounting & Tax',
-      description: 'Accounting professionals including CPAs, tax consultants, and auditors.',
-      isActive: true,
-      specializations: [
-        'Tax Preparation',
-        'Bookkeeping',
-        'Audit & Assurance',
-        'Financial Planning',
-        'Corporate Accounting',
-      ],
-      registrationFields: [
-        { name: 'licenseNumber', type: 'text', required: true },
-        { name: 'certifyingBody', type: 'text', required: true },
-        { name: 'yearsOfExperience', type: 'number', required: false },
-      ],
-      verificationRequirements: {
-        requiredDocs: ['professional_license', 'government_id'],
-        criteria: ['Active professional license', 'Good standing with certifying body'],
-      },
-      serviceTypes: ['tax_preparation', 'bookkeeping', 'audit', 'financial_consultation'],
-      consultationModes: ['video', 'audio', 'in-person'],
-    },
-    {
-      key: 'tax',
-      label: 'Tax Consulting',
-      description: 'Tax specialists including tax advisors and enrolled agents.',
-      isActive: true,
-      specializations: [
-        'Personal Tax',
-        'Business Tax',
-        'International Tax',
-        'VAT & Indirect Tax',
-        'Tax Controversy',
-      ],
-      registrationFields: [
-        { name: 'taxIdNumber', type: 'text', required: true },
-        { name: 'certifyingBody', type: 'text', required: true },
-        { name: 'yearsOfExperience', type: 'number', required: false },
-      ],
-      verificationRequirements: {
-        requiredDocs: ['tax_certification', 'government_id'],
-        criteria: ['Valid tax certification', 'Good standing with tax authority'],
-      },
-      serviceTypes: ['tax_filing', 'tax_planning', 'tax_representation'],
-      consultationModes: ['video', 'audio'],
-    },
+    // Accounting & Tax categories disabled - platform is lawyer-only for now
+    // {
+    //   key: 'accounting',
+    //   label: 'Accounting & Tax',
+    //   description: 'Accounting professionals including CPAs, tax consultants, and auditors.',
+    //   isActive: false,
+    //   specializations: [
+    //     'Tax Preparation',
+    //     'Bookkeeping',
+    //     'Audit & Assurance',
+    //     'Financial Planning',
+    //     'Corporate Accounting',
+    //   ],
+    //   registrationFields: [
+    //     { name: 'licenseNumber', type: 'text', required: true },
+    //     { name: 'certifyingBody', type: 'text', required: true },
+    //     { name: 'yearsOfExperience', type: 'number', required: false },
+    //   ],
+    //   verificationRequirements: {
+    //     requiredDocs: ['professional_license', 'government_id'],
+    //     criteria: ['Active professional license', 'Good standing with certifying body'],
+    //   },
+    //   serviceTypes: ['tax_preparation', 'bookkeeping', 'audit', 'financial_consultation'],
+    //   consultationModes: ['video', 'audio', 'in-person'],
+    // },
+    // {
+    //   key: 'tax',
+    //   label: 'Tax Consulting',
+    //   description: 'Tax specialists including tax advisors and enrolled agents.',
+    //   isActive: false,
+    //   specializations: [
+    //     'Personal Tax',
+    //     'Business Tax',
+    //     'International Tax',
+    //     'VAT & Indirect Tax',
+    //     'Tax Controversy',
+    //   ],
+    //   registrationFields: [
+    //     { name: 'taxIdNumber', type: 'text', required: true },
+    //     { name: 'certifyingBody', type: 'text', required: true },
+    //     { name: 'yearsOfExperience', type: 'number', required: false },
+    //   ],
+    //   verificationRequirements: {
+    //     requiredDocs: ['tax_certification', 'government_id'],
+    //     criteria: ['Valid tax certification', 'Good standing with tax authority'],
+    //   },
+    //   serviceTypes: ['tax_filing', 'tax_planning', 'tax_representation'],
+    //   consultationModes: ['video', 'audio'],
+    // },
   ];
 
   for (const cat of categories) {

@@ -361,7 +361,6 @@ function RegisterPageContent() {
             >
               <option value="client">Client looking for legal help</option>
               <option value="lawyer">Lawyer / Legal Professional</option>
-              <option value="professional">Accountant / Tax Consultant / Other Professional</option>
             </select>
           </div>
 
@@ -431,49 +430,6 @@ function RegisterPageContent() {
               </div>
             </div>
           )}
-
-          <div className="space-y-3 p-4 bg-primary/5 rounded-lg border-2 border-primary/20">
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                name="termsAccepted"
-                checked={formData.termsAccepted}
-                onChange={(e) => setFormData({ ...formData, termsAccepted: e.target.checked })}
-                className="mt-1 w-5 h-5 text-primary border-primary rounded focus:ring-2 focus:ring-primary-dark"
-              />
-              <label className="text-sm text-accent">
-                I have read and agree to the{' '}
-                <a href="/terms-of-use" target="_blank" className="font-bold text-accent underline hover:text-accent/80">
-                  Terms of Use
-                </a>,{' '}
-                <a href="/privacy-policy" target="_blank" className="font-bold text-accent underline hover:text-accent/80">
-                  Privacy Policy
-                </a>, and{' '}
-                <a href="/data-protection" target="_blank" className="font-bold text-accent underline hover:text-accent/80">
-                  Data Protection Policy
-                </a>, and{" "}
-                <a href="/professional-onboarding-agreement" target="_blank" className="font-bold text-accent underline hover:text-accent/80">
-                  Professional Onboarding Agreement
-                </a>.
-              </label>
-            </div>
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                name="policiesAccepted"
-                checked={formData.policiesAccepted}
-                onChange={(e) => setFormData({ ...formData, policiesAccepted: e.target.checked })}
-                className="mt-1 w-5 h-5 text-primary border-primary rounded focus:ring-2 focus:ring-primary-dark"
-              />
-              <label className="text-sm text-accent">
-                I have read and agree to the{' '}
-                <a href="/code-of-conduct" target="_blank" className="font-bold text-accent underline hover:text-accent/80">
-                  Code of Conduct
-                </a>{' '}
-                and all other applicable platform policies.
-              </label>
-            </div>
-          </div>
 
           {error !== "success" && (
             <button

@@ -64,7 +64,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['client', 'lawyer', 'professional', 'admin'],
+      enum: ['client', 'lawyer', 'admin'],
       default: 'client',
     },
     isVerified: {

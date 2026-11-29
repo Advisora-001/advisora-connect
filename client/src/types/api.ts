@@ -24,7 +24,7 @@ export const RegisterRequestSchema = z.object({
   lastName: z.string().min(1, 'Last name is required').max(50),
   email: EmailSchema,
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['client', 'lawyer', 'professional']),
+  role: z.enum(['client', 'lawyer']),
   termsAccepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the terms' }) }),
   policiesAccepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the policies' }) }),
 });

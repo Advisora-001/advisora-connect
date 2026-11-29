@@ -25,15 +25,15 @@ const router = Router();
 router.use(authenticate);
 
 // Lawyer routes
-router.get('/my-engagements', authorize('lawyer', 'professional'), getLawyerEngagements);
-router.get('/stats', authorize('lawyer', 'professional'), getEngagementStats);
-router.post('/:id/hours', authorize('lawyer', 'professional'), addHourEntry);
+router.get('/my-engagements', authorize('lawyer'), getLawyerEngagements);
+router.get('/stats', authorize('lawyer'), getEngagementStats);
+router.post('/:id/hours', authorize('lawyer'), addHourEntry);
 router.post('/:id/meetings', addMeeting);
 router.put('/:id/status', updateEngagementStatus);
 router.post('/:id/renew', renewEngagement);
 
 // Renewal flow routes
-router.post('/:id/request-renewal', authorize('lawyer', 'professional'), requestRenewalConfirmation);
+router.post('/:id/request-renewal', authorize('lawyer'), requestRenewalConfirmation);
 router.post('/:id/confirm-renewal', confirmRenewal);
 router.put('/:id/auto-renew', updateAutoRenew);
 router.get('/:id/renewal-status', getRenewalStatus);

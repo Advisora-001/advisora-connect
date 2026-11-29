@@ -76,7 +76,7 @@ const testEmail = async (req: Request, res: Response) => {
 const register = async (req: Request, res: Response) => {
   try {
   const { email, password, firstName, lastName, phone, role: requestedRole, termsAccepted, policiesAccepted, category } = req.body;
-    const role = requestedRole === 'lawyer' ? 'lawyer' : 'professional';
+    const role = requestedRole === 'lawyer' ? 'lawyer' : 'client';
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

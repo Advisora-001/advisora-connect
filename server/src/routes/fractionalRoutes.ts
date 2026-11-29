@@ -31,9 +31,9 @@ router.post('/proposals/:id/reject', rejectFractionalProposal);
 router.post('/proposals/:id/reject-with-email', rejectFractionalProposalWithEmail);
 
 // Lawyer routes
-router.get('/requests', authorize('lawyer', 'professional'), getFractionalRequests);
-router.post('/proposals', authorize('lawyer', 'professional'), createFractionalProposal);
-router.get('/my-proposals', authorize('lawyer', 'professional'), getLawyerFractionalProposals);
+router.get('/requests', authorize('lawyer'), getFractionalRequests);
+router.post('/proposals', authorize('lawyer'), createFractionalProposal);
+router.get('/my-proposals', authorize('lawyer'), getLawyerFractionalProposals);
 
 // Admin routes
 router.use('/admin', authenticate, authorize('admin'));

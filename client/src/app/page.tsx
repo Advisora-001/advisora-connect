@@ -11,11 +11,11 @@ import AdvisoraImpactHomepageSection from '@/components/AdvisoraImpactHomepageSe
 const HERO_IMAGE = '/Hero-section.jpg';
 
 const benefits = [
-  { title: 'Verified Professionals', desc: 'Every professional on our platform undergoes a thorough verification process including license confirmation and professional standing checks.', icon: '✅' },
-  { title: 'Easy Access to Expertise', desc: 'Find the right lawyer, accountant, or tax consultant for your needs quickly and easily.', icon: '⚡' },
+  { title: 'Verified Professionals', desc: 'Every lawyer on our platform undergoes a thorough verification process including license confirmation and professional standing checks.', icon: '✅' },
+  { title: 'Easy Access to Expertise', desc: 'Find the right lawyer for your needs quickly and easily.', icon: '⚡' },
   { title: 'Transparent Professional Profiles', desc: 'View detailed profiles including specializations, qualifications, ratings, and reviews before making a decision.', icon: '📋' },
   { title: 'Convenient Consultations', desc: 'Schedule consultations at your convenience and communicate securely through our platform.', icon: '📅' },
-  { title: 'Trusted Solutions', desc: 'Access quality expertise across legal, accounting, and tax services.', icon: '🛡️' },
+  { title: 'Trusted Solutions', desc: 'Access quality legal expertise across practice areas.', icon: '🛡️' },
 ];
 
 const steps = [
@@ -41,10 +41,10 @@ export default function HomePage() {
                 Connect with trusted professionals across Africa
               </h1>
               <p className="mt-6 text-lg md:text-xl text-white/70 leading-relaxed">
-                Need expert guidance? Advisora connects individuals and businesses with verified lawyers, accountants, and tax consultants, making it easier to access quality professional expertise when you need it.
+                Need expert legal guidance? Advisora connects individuals and businesses with verified lawyers, making it easier to access quality legal expertise when you need it.
               </p>
               <p className="mt-4 text-white/50 text-base leading-relaxed">
-                Whether you need support with legal matters, accounting, tax compliance, or business advisory, Advisora helps you find the right professional.
+                Whether you need support with corporate law, litigation, family law, or business advisory, Advisora helps you find the right lawyer.
               </p>
               <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
                 <Link href="/professionals" className="inline-block bg-[#00A6A6] text-white px-8 py-3.5 rounded-lg hover:bg-[#008F8F] transition-colors font-semibold text-base shadow-lg shadow-[#00A6A6]/20 text-center">

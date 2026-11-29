@@ -3,7 +3,7 @@ import { acceptFirmInvitation, createFirm, getMyFirms, inviteFirmMember, removeF
 import { authorize, protect } from '../middleware/auth';
 
 const router = Router();
-router.use(protect, authorize('lawyer', 'professional'));
+router.use(protect, authorize('lawyer'));
 router.get('/mine', getMyFirms);
 router.post('/', createFirm);
 router.post('/invitations/accept', acceptFirmInvitation);

@@ -12,7 +12,7 @@ const router = Router();
 router.use(authenticate);
 
 // Lawyer routes
-router.get('/lawyer', authorize('lawyer', 'professional'), getLawyerAnalytics);
+router.get('/lawyer', authorize('lawyer'), getLawyerAnalytics);
 
 // Client routes
 router.get('/client', getClientAnalytics);
