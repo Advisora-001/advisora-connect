@@ -11,7 +11,7 @@ import { sendEmail } from '../services/email';
 const createFirm = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?._id;
-    const { name, professionalProfileId } = req.body;
+    const { name, professionalProfileId, planKey } = req.body;
     if (!userId || !name?.trim() || !professionalProfileId) {
       return res.status(400).json({ message: 'Firm name and owner professional profile are required' });
     }
@@ -20,14 +20,15 @@ const createFirm = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ message: 'The selected professional profile is not yours' });
     }
 
-    const basicPlan = await Plan.findOne({ key: 'basic', isActive: true });
+    // Use selected firm plan or default to basic
+    const selectedPlan = await Plan.findOne({ key: planKey || 'basic', isActive: true });
     const baseSlug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'firm';
     const slug = `${baseSlug}-${crypto.randomBytes(4).toString('hex')}`;
     const firm = await Firm.create({
       name: name.trim(),
       slug,
       adminId: userId,
-      plan: basicPlan?._id,
+      plan: selectedPlan?._id,
       contactEmail: req.user?.email,
     });
     await FirmMember.create({

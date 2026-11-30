@@ -92,7 +92,8 @@ export default function CreateFirmPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Initial Plan *</label>
+                <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Firm Plan *</label>
+                <p className="text-xs text-[#667085] mb-2">Your lawyer subscription is separate. This plan determines team features (seats, CRM, document storage).</p>
                 <Select
                   value={formData.planKey}
                   onChange={(e) => setFormData({ ...formData, planKey: e.target.value })}
