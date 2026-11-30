@@ -11,7 +11,7 @@ import { AuthRequest } from '../middleware/auth';
 // @route   GET /api/lawyers
 const getLawyers = async (req: Request, res: Response) => {
   try {
-    const { practiceArea, location, state, experience, name, isAvailable } = req.query;
+    const { practiceArea, location, state, experience, name, isAvailable, firmType } = req.query;
 
     // Build LawyerProfile query
     const lawyerQuery: any = { verificationStatus: 'verified' };
@@ -31,6 +31,11 @@ const getLawyers = async (req: Request, res: Response) => {
     if (experience) {
       lawyerQuery.yearsOfExperience = { $gte: parseInt(experience as string) };
     }
+    if (firmType === 'solo') {
+      lawyerQuery.firm = { $exists: false };
+    } else if (firmType === 'firm') {
+      lawyerQuery.firm = { $exists: true };
+    }
 
     // Build ProfessionalProfile query (category=legal, canonical listing)
     const legalCategory = await ProfessionalCategory.findOne({ key: 'legal', isActive: true });
@@ -49,6 +54,11 @@ const getLawyers = async (req: Request, res: Response) => {
     }
     if (experience) {
       profQuery.yearsOfExperience = { $gte: parseInt(experience as string) };
+    }
+    if (firmType === 'solo') {
+      profQuery.firm = { $exists: false };
+    } else if (firmType === 'firm') {
+      profQuery.firm = { $exists: true };
     }
 
     // Fetch both sources

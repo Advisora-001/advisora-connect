@@ -176,6 +176,120 @@ const seedPlans = async () => {
       includedSeats: 1,
       additionalSeatPrice: { amount: 0, currency: 'NGN' },
     },
+    // ============================================
+    // FIRM PLANS - Hybrid per-seat pricing
+    // ============================================
+    {
+      key: 'firm-starter',
+      name: 'Firm Starter',
+      description: 'Perfect for solo practitioners transitioning to a firm or small firms (1-3 lawyers). Includes firm branding, shared dashboard, and client management.',
+      isActive: true,
+      isFree: false,
+      billingInterval: 'monthly',
+      price: { amount: 15000, currency: 'NGN' }, // Base fee covers 1 seat
+      entitlements: {
+        listing: true,
+        searchVisibility: true,
+        enhancedPlacement: true,
+        appointmentManagement: true,
+        analytics: true,
+        enquiryManagement: true,
+        firmDashboard: true,
+        sharedClients: true,
+        teamManagement: true,
+      },
+      limits: { maxProfiles: 1, maxServices: 10, maxEnquiriesPerMonth: 200 },
+      firmPrice: { amount: 15000, currency: 'NGN' }, // Base fee
+      includedSeats: 1,
+      additionalSeatPrice: { amount: 8000, currency: 'NGN' }, // Per additional seat
+    },
+    {
+      key: 'firm-growth',
+      name: 'Firm Growth',
+      description: 'Ideal for growing firms (4-10 lawyers). Includes advanced analytics, priority support, and custom branding.',
+      isActive: true,
+      isFree: false,
+      billingInterval: 'monthly',
+      price: { amount: 40000, currency: 'NGN' }, // Base fee covers 3 seats
+      entitlements: {
+        listing: true,
+        searchVisibility: true,
+        enhancedPlacement: true,
+        appointmentManagement: true,
+        analytics: true,
+        enquiryManagement: true,
+        firmDashboard: true,
+        sharedClients: true,
+        teamManagement: true,
+        prioritySupport: true,
+        customBranding: true,
+      },
+      limits: { maxProfiles: 1, maxServices: 25, maxEnquiriesPerMonth: 500 },
+      firmPrice: { amount: 40000, currency: 'NGN' }, // Base fee
+      includedSeats: 3,
+      additionalSeatPrice: { amount: 6000, currency: 'NGN' }, // Per additional seat
+    },
+    {
+      key: 'firm-professional',
+      name: 'Firm Professional',
+      description: 'For established firms (10-25 lawyers). Includes dedicated account manager, API access, and advanced compliance tools.',
+      isActive: true,
+      isFree: false,
+      billingInterval: 'monthly',
+      price: { amount: 100000, currency: 'NGN' }, // Base fee covers 8 seats
+      entitlements: {
+        listing: true,
+        searchVisibility: true,
+        enhancedPlacement: true,
+        appointmentManagement: true,
+        analytics: true,
+        enquiryManagement: true,
+        firmDashboard: true,
+        sharedClients: true,
+        teamManagement: true,
+        prioritySupport: true,
+        customBranding: true,
+        dedicatedManager: true,
+        apiAccess: true,
+        complianceTools: true,
+      },
+      limits: { maxProfiles: 1, maxServices: 50, maxEnquiriesPerMonth: 1500 },
+      firmPrice: { amount: 100000, currency: 'NGN' }, // Base fee
+      includedSeats: 8,
+      additionalSeatPrice: { amount: 4500, currency: 'NGN' }, // Per additional seat
+    },
+    {
+      key: 'firm-enterprise',
+      name: 'Firm Enterprise',
+      description: 'For large firms (25+ lawyers). Unlimited seats, custom SLA, white-label options, and enterprise security.',
+      isActive: true,
+      isFree: false,
+      billingInterval: 'monthly',
+      price: { amount: 250000, currency: 'NGN' }, // Base fee covers 20 seats
+      entitlements: {
+        listing: true,
+        searchVisibility: true,
+        enhancedPlacement: true,
+        appointmentManagement: true,
+        analytics: true,
+        enquiryManagement: true,
+        firmDashboard: true,
+        sharedClients: true,
+        teamManagement: true,
+        prioritySupport: true,
+        customBranding: true,
+        dedicatedManager: true,
+        apiAccess: true,
+        complianceTools: true,
+        whiteLabel: true,
+        customSLA: true,
+        enterpriseSecurity: true,
+      },
+      limits: { maxProfiles: 1, maxServices: 100, maxEnquiriesPerMonth: 5000 },
+      firmPrice: { amount: 250000, currency: 'NGN' }, // Base fee
+      includedSeats: 20,
+      additionalSeatPrice: { amount: 3000, currency: 'NGN' }, // Per additional seat
+    },
   ];
 
   for (const plan of plans) {

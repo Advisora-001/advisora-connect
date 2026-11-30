@@ -56,6 +56,12 @@ export interface IProfessionalProfile extends Document {
     minimumEngagementMonths: number;
     autoRenew: boolean;
   };
+
+  // Firm association
+  firm?: mongoose.Types.ObjectId;
+  firmRole?: 'owner' | 'admin' | 'member';
+  firmStatus?: 'invited' | 'active' | 'removed';
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -133,6 +139,11 @@ const professionalProfileSchema = new Schema<IProfessionalProfile>(
       minimumEngagementMonths: { type: Number, default: 3 },
       autoRenew: { type: Boolean, default: true },
     },
+
+    // Firm association
+    firm: { type: Schema.Types.ObjectId, ref: 'Firm', index: true },
+    firmRole: { type: String, enum: ['owner', 'admin', 'member'] },
+    firmStatus: { type: String, enum: ['invited', 'active', 'removed'] },
   },
   { timestamps: true }
 );

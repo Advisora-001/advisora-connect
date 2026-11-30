@@ -308,6 +308,7 @@ export const LawyerFiltersSchema = z.object({
   state: z.string().optional(),
   isAvailable: z.enum(['true', 'false']).optional(),
   category: z.string().optional(), // For multi-professional search
+  firmType: z.enum(['solo', 'firm']).optional(), // Filter by firm type
 });
 
 export type LawyerFilters = z.infer<typeof LawyerFiltersSchema>;

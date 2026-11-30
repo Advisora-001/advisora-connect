@@ -35,6 +35,7 @@ function ProfessionalsContent() {
     state: searchParams.get("state") || "",
     isAvailable: (searchParams.get("isAvailable") === "true" ? "true" : searchParams.get("isAvailable") === "false" ? "false" : undefined),
     category: activeCategory,
+    firmType: (searchParams.get("firmType") === "solo" || searchParams.get("firmType") === "firm") ? searchParams.get("firmType") as "solo" | "firm" : undefined,
   });
   const [specializations, setSpecializations] = useState<string[]>([]);
 
@@ -102,7 +103,7 @@ function ProfessionalsContent() {
 
       {/* Filters */}
       <div className="bg-white rounded-xl border border-[#E5EAF0] p-4 mb-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
           <input
             type="text"
             placeholder="Search by name..."
@@ -144,6 +145,15 @@ function ProfessionalsContent() {
           >
             <option value="">Any Availability</option>
             <option value="true">Available Now</option>
+          </select>
+          <select
+            value={filters.firmType}
+            onChange={(e) => handleFilterChange('firmType', e.target.value)}
+            className="px-4 py-2.5 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] bg-white text-sm"
+          >
+            <option value="">All Firms</option>
+            <option value="solo">Solo Practitioner</option>
+            <option value="firm">Part of Firm</option>
           </select>
         </div>
       </div>

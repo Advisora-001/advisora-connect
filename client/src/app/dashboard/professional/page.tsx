@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateProfessionalProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout } from "@/hooks";
+import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateProfessionalProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
 import { AppSidebar, sidebarConfigs } from "@/components/AppSidebar";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, Modal, Badge, Select, Skeleton } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
@@ -17,7 +17,7 @@ export default function ProfessionalDashboard() {
   const { user, profile, loading: authLoading, refreshUser } = useAuth();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<
-    "dashboard" | "enquiries" | "appointments" | "profile" | "payout" | "wallet" | "fractional"
+    "dashboard" | "enquiries" | "appointments" | "profile" | "payout" | "wallet" | "fractional" | "firms"
   >("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -35,6 +35,13 @@ export default function ProfessionalDashboard() {
   const { data: walletData, isLoading: walletLoading, refetch: refetchWallet } = useWallet();
   const { data: notificationsData, refetch: refetchNotifications } = useNotifications();
 
+  // Firm hooks
+  const { data: firmsData, isLoading: firmsLoading, refetch: refetchFirms } = useMyFirms();
+  const { data: firmPlansData, isLoading: firmPlansLoading } = useFirmPlans();
+  const createFirmMutation = useCreateFirm();
+  const [showCreateFirmModal, setShowCreateFirmModal] = useState(false);
+  const [createFirmForm, setCreateFirmForm] = useState({ name: '', professionalProfileId: '', planKey: 'firm-starter' });
+
   // Mutations
   const updateProfileMutation = useUpdateProfessionalProfile();
   const uploadPhotoMutation = useUploadPhoto();
@@ -44,6 +51,8 @@ export default function ProfessionalDashboard() {
   const requestPayoutMutation = useRequestPayout();
 
   const leads = leadsData?.leads || [];
+  const firms = firmsData || [];
+  const firmPlans = firmPlansData || [];
   const appointments = appointmentsData?.appointments || [];
   const wallet = walletData;
   const notifications = notificationsData?.notifications || [];
@@ -804,6 +813,122 @@ export default function ProfessionalDashboard() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Firms */}
+        {activeSection === "firms" && (
+          <div>
+            <div className="mb-8 flex justify-between items-center">
+              <div>
+                <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Firms</h1>
+                <p className="text-[#667085] mt-1">Create and manage law firms, invite team members, and manage subscriptions</p>
+              </div>
+              <Button onClick={() => { setCreateFirmForm({ name: '', professionalProfileId: '', planKey: 'firm-starter' }); setShowCreateFirmModal(true); }} size="lg">
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Create Firm
+              </Button>
+            </div>
+
+            {firmsLoading ? (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {[...Array(3)].map((_, i) => (
+                  <Skeleton key={i} variant="rectangular" className="rounded-xl bg-white border border-[#E5EAF0] p-6" style={{ minHeight: 200 }} />
+                ))}
+              </div>
+            ) : firms.length === 0 ? (
+              <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center">
+                <div className="w-16 h-16 bg-[#00A6A6]/10 text-[#00A6A6] rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No firms yet</h3>
+                <p className="text-[#667085] mb-6">Create your first firm to start collaborating with other lawyers and manage team subscriptions.</p>
+                <Button onClick={() => { setCreateFirmForm({ name: '', professionalProfileId: '', planKey: 'firm-starter' }); setShowCreateFirmModal(true); }} size="lg">
+                  Create Your First Firm
+                </Button>
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {firms.map((firm: Firm) => (
+                  <Card key={firm._id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader className="pb-3">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <CardTitle className="text-xl">{firm.name}</CardTitle>
+                          <p className="text-sm text-[#667085] mt-1">{firm.status === 'active' ? 'Active' : firm.status}</p>
+                        </div>
+                        <Badge variant={firm.status === 'active' ? 'success' : 'warning'} size="sm">
+                          {firm.status}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {firm.plan && (
+                        <div className="p-3 bg-[#F5F7FA] rounded-lg border border-[#E5EAF0]">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="font-semibold text-[#1B2A4A]">{firm.plan.name}</span>
+                            <Badge variant="info" size="sm">{formatPrice(firm.plan.firmPrice.amount)}/mo</Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-sm">
+                            <div>
+                              <p className="text-[#94A3B8]">Included Seats</p>
+                              <p className="font-semibold text-[#1B2A4A]">{firm.plan.includedSeats}</p>
+                            </div>
+                            <div>
+                              <p className="text-[#94A3B8]">Per Extra Seat</p>
+                              <p className="font-semibold text-[#1B2A4A]">{formatPrice(firm.plan.additionalSeatPrice.amount)}</p>
+                            </div>
+                            <div>
+                              <p className="text-[#94A3B8]">Base Cost</p>
+                              <p className="font-semibold text-[#1B2A4A]">{formatPrice(firm.plan.firmPrice.amount)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" onClick={() => router.push(`/firm/${firm.slug}`)}>
+                          View Firm
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => router.push(`/dashboard/professional/firm-settings/${firm._id}?tab=members`)}>
+                          Manage Members
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => router.push(`/dashboard/professional/firm-settings/${firm._id}?tab=billing`)}>
+                          Billing
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {/* Create Firm Modal */}
+            <Modal isOpen={showCreateFirmModal} onClose={() => setShowCreateFirmModal(false)} title="Create New Firm" size="lg">
+              <form onSubmit={(e) => { e.preventDefault(); createFirmMutation.mutate(createFirmForm); setShowCreateFirmModal(false); }} className="space-y-5">
+                <Input label="Firm Name *" value={createFirmForm.name} onChange={(e) => setCreateFirmForm({ ...createFirmForm, name: e.target.value })} placeholder="e.g., Smith & Associates" required />
+                <div>
+                  <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Select Your Professional Profile *</label>
+                  <Select value={createFirmForm.professionalProfileId} onChange={(e) => setCreateFirmForm({ ...createFirmForm, professionalProfileId: e.target.value })} required options={professional ? [{ value: professional._id, label: `${professional.userId?.firstName} ${professional.userId?.lastName} - ${professional.specialization || 'Lawyer'}` }] : []} placeholder="Select profile" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Initial Plan</label>
+                  <Select value={createFirmForm.planKey} onChange={(e) => setCreateFirmForm({ ...createFirmForm, planKey: e.target.value })} options={firmPlans.map((p: FirmPlan) => ({ value: p.key, label: `${p.name} - ${formatPrice(p.firmPrice.amount)}/mo (${p.includedSeats} seats included)` }))} placeholder="Select plan" />
+                </div>
+                <div className="p-3 bg-[#F5F7FA] rounded-lg border border-[#E5EAF0]">
+                  <p className="text-sm text-[#667085]">As the firm owner, you'll be added as the first member (Owner role). You can invite additional members after creation.</p>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <Button type="button" variant="outline" onClick={() => setShowCreateFirmModal(false)} className="flex-1">Cancel</Button>
+                  <Button type="submit" disabled={createFirmMutation.isPending} className="flex-1" size="lg">
+                    {createFirmMutation.isPending ? 'Creating...' : 'Create Firm'}
+                  </Button>
+                </div>
+              </form>
+            </Modal>
           </div>
         )}
 
