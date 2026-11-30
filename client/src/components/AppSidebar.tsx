@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui';
@@ -69,8 +69,17 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const { logout } = useAuth();
   const isMobileOpen = mobileOpen ?? false;
+  const [isMobile, setIsMobile] = useState(false);
   const { ref: sidebarRef, transform } = useSidebarSwipe(isMobileOpen, onMobileClose ?? (() => {}), 'left');
   const sidebarRefTyped = sidebarRef as React.RefObject<HTMLDivElement>;
+
+  // Detect mobile screen
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   const handleClick = (item: SidebarConfig['items'][0]) => {
     if (item.onClick) {
@@ -105,10 +114,10 @@ export function AppSidebar({
         className={`
           w-64 bg-[#1B2A4A] min-h-screen border-r border-[#2D3E5F] flex flex-col flex-shrink-0
           fixed md:relative z-50 transition-transform duration-200
-          ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+          ${isMobile ? (isMobileOpen ? 'translate-x-0' : '-translate-x-full') : 'md:translate-x-0'}
           ${className}
         `}
-        style={{ transform }}
+        style={isMobile ? { transform } : undefined}
         role="navigation"
         aria-label="Main navigation"
       >
