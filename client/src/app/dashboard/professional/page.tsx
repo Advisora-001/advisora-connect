@@ -38,9 +38,6 @@ export default function ProfessionalDashboard() {
   // Firm hooks
   const { data: firmsData, isLoading: firmsLoading, refetch: refetchFirms } = useMyFirms();
   const { data: firmPlansData, isLoading: firmPlansLoading } = useFirmPlans();
-  const createFirmMutation = useCreateFirm();
-  const [showCreateFirmModal, setShowCreateFirmModal] = useState(false);
-  const [createFirmForm, setCreateFirmForm] = useState({ name: '', professionalProfileId: '', planKey: 'firm-starter' });
 
   // Mutations
   const updateProfileMutation = useUpdateProfessionalProfile();
@@ -824,7 +821,7 @@ export default function ProfessionalDashboard() {
                 <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Firms</h1>
                 <p className="text-[#667085] mt-1">Create and manage law firms, invite team members, and manage subscriptions</p>
               </div>
-              <Button onClick={() => { setCreateFirmForm({ name: '', professionalProfileId: '', planKey: 'firm-starter' }); setShowCreateFirmModal(true); }} size="lg">
+              <Button onClick={() => router.push('/dashboard/professional/create-firm')} size="lg">
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
@@ -847,7 +844,7 @@ export default function ProfessionalDashboard() {
                 </div>
                 <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No firms yet</h3>
                 <p className="text-[#667085] mb-6">Create your first firm to start collaborating with other lawyers and manage team subscriptions.</p>
-                <Button onClick={() => { setCreateFirmForm({ name: '', professionalProfileId: '', planKey: 'firm-starter' }); setShowCreateFirmModal(true); }} size="lg">
+                <Button onClick={() => router.push('/dashboard/professional/create-firm')} size="lg">
                   Create Your First Firm
                 </Button>
               </div>
@@ -905,30 +902,6 @@ export default function ProfessionalDashboard() {
                 ))}
               </div>
             )}
-
-            {/* Create Firm Modal */}
-            <Modal isOpen={showCreateFirmModal} onClose={() => setShowCreateFirmModal(false)} title="Create New Firm" size="lg">
-              <form onSubmit={(e) => { e.preventDefault(); createFirmMutation.mutate(createFirmForm); setShowCreateFirmModal(false); }} className="space-y-5">
-                <Input label="Firm Name *" value={createFirmForm.name} onChange={(e) => setCreateFirmForm({ ...createFirmForm, name: e.target.value })} placeholder="e.g., Smith & Associates" required />
-                <div>
-                  <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Select Your Professional Profile *</label>
-                  <Select value={createFirmForm.professionalProfileId} onChange={(e) => setCreateFirmForm({ ...createFirmForm, professionalProfileId: e.target.value })} required options={professional ? [{ value: professional._id, label: `${professional.userId?.firstName} ${professional.userId?.lastName} - ${professional.specialization || 'Lawyer'}` }] : []} placeholder="Select profile" />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Initial Plan</label>
-                  <Select value={createFirmForm.planKey} onChange={(e) => setCreateFirmForm({ ...createFirmForm, planKey: e.target.value })} options={firmPlans.map((p: FirmPlan) => ({ value: p.key, label: `${p.name} - ${formatPrice(p.firmPrice.amount)}/mo (${p.includedSeats} seats included)` }))} placeholder="Select plan" />
-                </div>
-                <div className="p-3 bg-[#F5F7FA] rounded-lg border border-[#E5EAF0]">
-                  <p className="text-sm text-[#667085]">As the firm owner, you'll be added as the first member (Owner role). You can invite additional members after creation.</p>
-                </div>
-                <div className="flex gap-3 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setShowCreateFirmModal(false)} className="flex-1">Cancel</Button>
-                  <Button type="submit" disabled={createFirmMutation.isPending} className="flex-1" size="lg">
-                    {createFirmMutation.isPending ? 'Creating...' : 'Create Firm'}
-                  </Button>
-                </div>
-              </form>
-            </Modal>
           </div>
         )}
 
