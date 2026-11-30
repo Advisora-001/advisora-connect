@@ -57,6 +57,7 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
     });
 
     const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
+    const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
     const isFirstEnquiry = !existingLead;
 
     // Build enquiry message from booking context
@@ -66,7 +67,7 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
       lawyerId,
       clientId: user._id,
       enquiryMessage,
-      leadFee: 0,
+      leadFee: LEAD_FEE,
       platformFee: isFirstEnquiry ? 0 : PLATFORM_FEE,
       clientName: clientName || `${user.firstName} ${user.lastName}`,
       clientEmail: clientEmail || user.email,
@@ -155,13 +156,14 @@ const createLead = async (req: AuthRequest, res: Response) => {
     });
 
     const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
+    const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
     const isFirstEnquiry = !existingEnquiry;
 
     const lead = await Lead.create({
       lawyerId,
       clientId: user._id,
       enquiryMessage,
-      leadFee: 0, // Enquiries are free
+      leadFee: LEAD_FEE, // Fixed fee for lawyer to unlock
       platformFee: isFirstEnquiry ? 0 : PLATFORM_FEE, // Platform fee for additional enquiries
       clientName,
       clientEmail,

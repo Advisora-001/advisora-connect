@@ -2,8 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { Suspense, useState, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { Suspense, useState, useCallback, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 
@@ -80,8 +80,11 @@ function RegisterPageContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [showOnboardingRedirect, setShowOnboardingRedirect] = useState(false);
+  const [registeredRole, setRegisteredRole] = useState<string>('');
 
   const passwordStrength = getPasswordStrength(formData.password);
+  const router = useRouter();
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -136,6 +139,11 @@ function RegisterPageContent() {
     try {
       await register(formData);
       setError("success");
+      setRegisteredRole(formData.role);
+      // Show onboarding redirect for lawyers
+      if (formData.role === "lawyer") {
+        setShowOnboardingRedirect(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
@@ -157,9 +165,23 @@ function RegisterPageContent() {
           <div className="bg-green-50 text-green-700 px-4 py-3 rounded-lg mb-6">
             <p className="font-semibold">Registration successful! 🎉</p>
             <p className="text-sm mt-1">
-              Please check your email to verify your account.               You'll need to
+              Please check your email to verify your account. You'll need to
               verify your email before logging in.
             </p>
+            {showOnboardingRedirect && registeredRole === 'lawyer' && (
+              <div className="mt-3">
+                <p className="text-sm font-semibold mb-2">Complete your lawyer profile to start receiving enquiries:</p>
+                <button
+                  onClick={() => router.push('/dashboard/professional')}
+                  className="inline-flex items-center gap-2 bg-[#00A6A6] text-white px-4 py-2 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                  Complete Lawyer Onboarding
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           error && (

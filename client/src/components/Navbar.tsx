@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
+import { GlobalSearch, useGlobalSearch } from '@/components/GlobalSearch';
 
 export default function Navbar() {
   const { user, profile, logout } = useAuth();
@@ -14,6 +15,7 @@ export default function Navbar() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { isOpen: searchOpen, open: openSearch, close: closeSearch } = useGlobalSearch();
 
   useEffect(() => {
     if (!user) return;
@@ -66,6 +68,18 @@ export default function Navbar() {
             <Link href="/about" className="px-4 py-2 text-[#475569] hover:text-[#1B2A4A] font-medium text-sm transition-colors rounded-lg hover:bg-[#EEF2F7]">
               About Us
             </Link>
+            {/* Global Search Trigger */}
+            <button
+              onClick={openSearch}
+              className="relative px-4 py-2 text-[#475569] hover:text-[#1B2A4A] font-medium text-sm transition-colors rounded-lg hover:bg-[#EEF2F7] flex items-center gap-2"
+              aria-label="Open search (⌘K)"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              </svg>
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="px-1.5 py-0.5 bg-[#E5EAF0] text-[#94A3B8] text-[10px] rounded font-mono hidden sm:inline">⌘K</kbd>
+            </button>
 
             {user ? (
               <div className="flex items-center space-x-1 ml-2">
@@ -263,6 +277,15 @@ export default function Navbar() {
           </div>
         )}
       </div>
+
+      {/* Global Search Modal */}
+      <GlobalSearch
+        isOpen={searchOpen}
+        onClose={closeSearch}
+        onResultClick={(result) => {
+          window.location.href = result.actionUrl;
+        }}
+      />
     </nav>
   );
 }

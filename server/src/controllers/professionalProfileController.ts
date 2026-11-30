@@ -37,7 +37,7 @@ const getProfessionals = async (req: Request, res: Response) => {
     const candidates = await ProfessionalProfile.find(query)
       .populate('userId', 'firstName lastName email avatar phone')
       .populate('category', 'key label')
-      .sort({ rating: -1 })
+      .sort({ 'featuredListing.isActive': -1, rating: -1 }) // Featured first
       .limit(100);
     const visible = await Promise.all(candidates.map(async (profile) => {
       const ownerId = (profile.userId as any)?._id?.toString();

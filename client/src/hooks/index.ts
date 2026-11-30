@@ -10,6 +10,8 @@ export * from './useSubscription';
 export * from './useProBono';
 export * from './useFractional';
 export * from './useFirms';
+export * from './useLeadPayments';
+export * from './useFeaturedListing';
 
 // Resolve duplicate formatPrice export - useSubscription takes precedence
 export { formatPrice } from './useSubscription';

@@ -553,6 +553,81 @@ class ApiClient {
   }
 
   // ============================================
+  // Lead Payments (Pay-per-lead)
+  // ============================================
+
+  initializeLeadUnlockPayment(leadId: string) {
+    return this.request<{
+      authorizationUrl: string;
+      accessCode: string;
+      reference: string;
+      amount: number;
+    }>(`/lead-payments/${leadId}/unlock-payment`, { method: 'POST' });
+  }
+
+  verifyLeadUnlockPayment(leadId: string, reference: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      clientDetails?: {
+        name: string;
+        email: string;
+        phone: string;
+        message: string;
+      };
+    }>(`/lead-payments/${leadId}/verify-unlock`, { method: 'POST', body: { reference } });
+  }
+
+  getLeadPaymentStatus(leadId: string) {
+    return this.request<{
+      leadId: string;
+      status: string;
+      paymentStatus: 'unpaid' | 'paid' | 'failed';
+      leadFee: number;
+      isUnlocked: boolean;
+      clientDetails: {
+        name: string;
+        email: string;
+        phone: string;
+        message: string;
+        unlockedAt?: string;
+      };
+    }>(`/lead-payments/${leadId}/status`);
+  }
+
+  // ============================================
+  // Featured Listings
+  // ============================================
+
+  getFeaturedListingStatus(professionalId: string) {
+    return this.request<{
+      isActive: boolean;
+      startDate?: string;
+      endDate?: string;
+      amount: number;
+      isExpired: boolean;
+    }>(`/featured-listings/${professionalId}/featured-status`);
+  }
+
+  purchaseFeaturedListing(professionalId: string) {
+    return this.request<{
+      authorizationUrl: string;
+      accessCode: string;
+      reference: string;
+      amount: number;
+    }>(`/featured-listings/${professionalId}/featured-purchase`, { method: 'POST' });
+  }
+
+  verifyFeaturedListingPurchase(professionalId: string, reference: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      isActive?: boolean;
+      endDate?: string;
+    }>(`/featured-listings/${professionalId}/featured-verify`, { method: 'POST', body: { reference } });
+  }
+
+  // ============================================
   // Payments
   // ============================================
 
@@ -1842,4 +1917,5 @@ class ApiClient {
 
 const api = new ApiClient();
 export const PLATFORM_FEE_AMOUNT = 10000;
+export const LEAD_FEE_AMOUNT = 5000;
 export default api;

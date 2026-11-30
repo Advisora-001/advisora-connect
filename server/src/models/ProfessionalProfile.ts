@@ -62,6 +62,13 @@ export interface IProfessionalProfile extends Document {
   firmRole?: 'owner' | 'admin' | 'member';
   firmStatus?: 'invited' | 'active' | 'removed';
 
+  // Featured listing for premium visibility
+  featuredListing?: {
+    isActive: boolean;
+    startDate?: Date;
+    endDate?: Date;
+  };
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -144,6 +151,13 @@ const professionalProfileSchema = new Schema<IProfessionalProfile>(
     firm: { type: Schema.Types.ObjectId, ref: 'Firm', index: true },
     firmRole: { type: String, enum: ['owner', 'admin', 'member'] },
     firmStatus: { type: String, enum: ['invited', 'active', 'removed'] },
+
+    // Featured listing for premium visibility
+    featuredListing: {
+      isActive: { type: Boolean, default: false },
+      startDate: { type: Date },
+      endDate: { type: Date },
+    },
   },
   { timestamps: true }
 );

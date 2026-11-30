@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { toast } from "sonner";
 import Sidebar from "@/components/admin/Sidebar";
 import KanbanBoard from "@/components/admin/KanbanBoard";
 import VerificationCard from "@/components/admin/VerificationCard";
@@ -184,27 +185,39 @@ export default function AdminDashboard() {
 
   const fetchLawyerProfile = async (id: string) => {
     try { const profile = await api.getLawyerProfile(id); setManageLawyer(profile); }
-    catch (error) { alert(error instanceof Error ? error.message : "Failed to fetch lawyer profile"); }
+    catch (error) {
+  console.error('Failed to fetch lawyer profile:', error);
+  toast.error('Failed to fetch lawyer profile. Please try again.');
+}
   };
 
   const handleVerify = async (id: string, status: string) => {
     setActionLoading(id);
     try { await api.verifyLawyer(id, status); await fetchData(); }
-    catch (error) { alert(error instanceof Error ? error.message : "Failed to update verification status"); }
+    catch (error) {
+  console.error('Failed to update verification status:', error);
+  toast.error('Failed to update verification status. Please try again.');
+}
     finally { setActionLoading(null); }
   };
 
   const handleToggleUserStatus = async (id: string) => {
     setActionLoading(id);
     try { await api.toggleUserStatus(id); await fetchData(); }
-    catch (error) { alert(error instanceof Error ? error.message : "Failed to toggle user status"); }
+    catch (error) {
+  console.error('Failed to toggle user status:', error);
+  toast.error('Failed to toggle user status. Please try again.');
+}
     finally { setActionLoading(null); }
   };
 
   const handleProcessPayout = async (id: string, status: string) => {
     setActionLoading(id);
     try { await api.processPayout(id, status); await fetchPayouts(); }
-    catch (error) { alert(error instanceof Error ? error.message : "Failed to process payout"); }
+    catch (error) {
+  console.error('Failed to process payout:', error);
+  toast.error('Failed to process payout. Please try again.');
+}
     finally { setActionLoading(null); }
   };
 
@@ -213,7 +226,10 @@ export default function AdminDashboard() {
     try {
       await api.updateProBonoApplication(id, { status });
       await fetchProBonoApplications();
-    } catch (error) { alert(error instanceof Error ? error.message : "Failed to update application"); }
+    } catch (error) {
+  console.error('Failed to update application:', error);
+  toast.error('Failed to update application. Please try again.');
+}
     finally { setActionLoading(null); }
   };
 
@@ -222,7 +238,10 @@ export default function AdminDashboard() {
     try {
       await api.updateVolunteerLawyer(id, { status });
       await fetchProBonoVolunteers();
-    } catch (error) { alert(error instanceof Error ? error.message : "Failed to update volunteer"); }
+    } catch (error) {
+  console.error('Failed to update volunteer:', error);
+  toast.error('Failed to update volunteer. Please try again.');
+}
     finally { setActionLoading(null); }
   };
 

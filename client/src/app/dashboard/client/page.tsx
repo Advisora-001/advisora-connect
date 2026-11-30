@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import ClientSidebar from '@/components/client/Sidebar';
+import { toast } from 'sonner';
 
 export default function ClientDashboard() {
   const { user, loading, refreshUser } = useAuth();
@@ -29,16 +30,16 @@ export default function ClientDashboard() {
 
   async function fetchEnquiries() { try { const data = await api.getMyEnquiries(); setEnquiries(data.leads); } catch {} }
   async function fetchAppointments() { try { const data = await api.getMyAppointments(); setAppointments(data.appointments || []); } catch {} }
-  
+
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    try { await api.updateUserProfile(profileForm); await refreshUser(); alert('Profile updated successfully!'); }
-    catch (err: any) { alert(err.message || 'Failed to update profile'); }
+    try { await api.updateUserProfile(profileForm); await refreshUser(); toast.success('Profile updated successfully!'); }
+    catch (err: any) { toast.error('Failed to update profile. Please try again.'); }
   };
 
   const handleCancelAppointment = async (id: string) => {
     if (!confirm('Are you sure you want to cancel this appointment?')) return;
-    try { await api.cancelAppointment(id); fetchAppointments(); fetchEnquiries(); } catch (err: any) { alert(err.message || 'Failed to cancel appointment'); }
+    try { await api.cancelAppointment(id); fetchAppointments(); fetchEnquiries(); } catch (err: any) { toast.error('Failed to cancel appointment. Please try again.'); }
   };
 
   const handleRetryPayment = (appointment: any) => {
@@ -47,12 +48,12 @@ export default function ClientDashboard() {
 
   const handleBookFromAcceptedLead = async (lead: any) => {
     const ctx = lead.bookingContext;
-    if (!ctx) { alert('This enquiry has no booking details. Please use the booking wizard instead.'); router.push(`/book/${lead.lawyerId?._id}`); return; }
+    if (!ctx) { toast.error('This enquiry has no booking details. Please use the booking wizard instead.'); router.push(`/book/${lead.lawyerId?._id}`); return; }
     setBookingLoading(lead._id);
     try {
       const response = await api.bookConsultation(lead._id, { date: ctx.date, timeSlot: ctx.timeSlot, duration: ctx.duration || 30, consultationType: ctx.consultationType || 'video' });
       router.push(`/payment/checkout?appointmentId=${response.appointment._id}&amount=${response.paymentBreakdown.total}`);
-    } catch (err: any) { alert(err.message || 'Booking failed'); setBookingLoading(null); }
+    } catch (err: any) { toast.error('Booking failed. Please try again.'); setBookingLoading(null); }
   };
 
   if (loading) return <div className="text-center py-20"><div className="animate-spin w-8 h-8 border-2 border-[#1B2A4A] border-t-transparent rounded-full mx-auto"></div></div>;
@@ -78,9 +79,9 @@ export default function ClientDashboard() {
             <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Dashboard</h1><p className="text-[#667085] mt-1">Welcome back, {user.firstName} {user.lastName}</p></div>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Total Enquiries</p><p className="text-3xl font-bold text-[#1B2A4A] mt-2">{enquiries.length}</p></div>
-              <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Accepted</p><p className="text-3xl font-bold text-[#5DBB63] mt-2">{acceptedEnquiries.length + bookedEnquiries.length}</p></div>
-              <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Appointments</p><p className="text-3xl font-bold text-[#00A6A6] mt-2">{appointments.length}</p></div>
               <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Pending</p><p className="text-3xl font-bold text-[#F59E0B] mt-2">{pendingEnquiries.length}</p></div>
+              <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Accepted</p><p className="text-3xl font-bold text-[#5DBB63] mt-2">{acceptedEnquiries.length}</p></div>
+              <div className="bg-white rounded-xl border border-[#E5EAF0] p-6"><p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Booked</p><p className="text-3xl font-bold text-[#2476B8] mt-2">{bookedEnquiries.length}</p></div>
             </div>
           </div>
         )}
@@ -88,133 +89,140 @@ export default function ClientDashboard() {
         {/* Enquiries */}
         {activeSection === 'enquiries' && (
           <div>
-            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Enquiries</h1><p className="text-[#667085] mt-1">Track the enquiries you have sent and manage your bookings</p></div>
-            <div className="space-y-4">
-          {enquiries.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center text-[#667085]">No enquiries yet. Browse lawyers and send your first enquiry!</div>
-          ) : (
-            enquiries.map((enquiry: any) => (
-              <div key={enquiry._id} className="bg-white rounded-xl border border-[#E5EAF0] p-5">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#1B2A4A] rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                      {enquiry.lawyerId?.userId?.firstName?.[0]}{enquiry.lawyerId?.userId?.lastName?.[0]}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-[#1B2A4A]">{enquiry.lawyerId?.userId?.firstName} {enquiry.lawyerId?.userId?.lastName}</p>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          enquiry.status === 'accepted' ? 'bg-[#ECFDF5] text-[#166534]' :
-                          enquiry.status === 'booked' ? 'bg-[#EFF6FF] text-[#1E40AF]' :
-                          enquiry.status === 'declined' ? 'bg-[#FEF2F2] text-[#991B1B]' :
-                          'bg-[#FFFBEB] text-[#92400E]'
-                        }`}>{enquiry.status}</span>
-                        <span className="text-xs text-[#94A3B8]">{new Date(enquiry.createdAt).toLocaleDateString()}</span>
+            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Enquiries</h1><p className="text-[#667085] mt-1">Track your legal enquiries and booking requests</p></div>
+            {enquiries.length === 0 ? (
+              <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center">
+                <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" /></svg>
+                <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No enquiries yet</h3>
+                <p className="text-[#667085] mb-6">Start by finding a lawyer for your legal needs.</p>
+                <a href="/professionals" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">Browse Lawyers <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg></a>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {enquiries.map((enquiry: any) => (
+                  <div key={enquiry._id} className="bg-white rounded-xl border border-[#E5EAF0] p-5 hover:bg-[#F5F7FA] transition-colors">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-semibold text-[#1B2A4A]">{enquiry.bookingContext?.service?.name || 'Legal Enquiry'}</p>
+                        <p className="text-sm text-[#667085] mt-1">{new Date(enquiry.createdAt).toLocaleDateString()} • Lawyer: {enquiry.lawyerId?.userId?.firstName} {enquiry.lawyerId?.userId?.lastName}</p>
+                        {enquiry.bookingContext && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <span className="bg-[#EFF6FF] text-[#1E40AF] px-2 py-1 rounded text-xs">{enquiry.bookingContext.service?.name}</span>
+                            <span className="bg-[#ECFDF5] text-[#166534] px-2 py-1 rounded text-xs">{enquiry.bookingContext.date}</span>
+                            <span className="bg-[#FEF3C7] text-[#92400E] px-2 py-1 rounded text-xs">{enquiry.bookingContext.timeSlot}</span>
+                            <span className="bg-[#F3F4F6] text-[#4B5563] px-2 py-1 rounded text-xs capitalize">{enquiry.bookingContext.consultationType}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        {enquiry.status === 'pending' && (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#92400E]">Pending</span>
+                        )}
+                        {enquiry.status === 'accepted' && (
+                          <>
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#166534]">Accepted</span>
+                            <a href={`mailto:${enquiry.lawyerId?.userId?.email}`} className="bg-[#1B2A4A] text-white px-4 py-2 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">Contact Lawyer</a>
+                          </>
+                        )}
+                        {enquiry.status === 'booked' && (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#EFF6FF] text-[#1E40AF]">Booked</span>
+                        )}
+                        {enquiry.status === 'declined' && (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FEF2F2] text-[#991B1B]">Declined</span>
+                        )}
                       </div>
                     </div>
+                    {enquiry.bookingContext && enquiry.status === 'accepted' && !enquiry.bookingContext.consultationType && (
+                      <button onClick={() => handleBookFromAcceptedLead(enquiry)} disabled={bookingLoading === enquiry._id} className="mt-4 w-full bg-[#00A6A6] text-white py-2.5 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors disabled:opacity-50">
+                        {bookingLoading === enquiry._id ? 'Booking...' : 'Book Consultation'}
+                      </button>
+                    )}
+                    {enquiry.status === 'accepted' && enquiry.paymentStatus === 'paid' && enquiry.bookingContext?.consultationType && (
+                      <div className="mt-4 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
+                        <p className="font-semibold text-[#166534] mb-2">Booking Confirmed</p>
+                        <p className="text-sm text-[#1B2A4A]">Your consultation has been booked. A meeting link will be provided by the lawyer.</p>
+                      </div>
+                    )}
+                    {enquiry.status === 'booked' && enquiry.paymentStatus === 'unpaid' && (
+                      <a href={`/payment/checkout?appointmentId=${enquiry.bookingContext?.appointmentId || ''}&amount=${enquiry.bookingContext?.totalAmount || ''}`} className="mt-4 inline-block bg-[#F59E0B] text-white px-4 py-2.5 rounded-lg hover:bg-[#D97706] font-semibold text-sm transition-colors">Complete Payment</a>
+                    )}
                   </div>
-                  {enquiry.status === 'accepted' && (
-                    <button onClick={() => handleBookFromAcceptedLead(enquiry)} disabled={bookingLoading === enquiry._id}
-                      className="bg-[#1B2A4A] text-white px-4 py-2 rounded-lg hover:bg-[#16213A] font-semibold text-sm disabled:opacity-50 transition-colors">
-                      {bookingLoading === enquiry._id ? 'Booking...' : 'Book Consultation'}
-                    </button>
-                  )}
-                </div>
-                {enquiry.bookingContext && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <span className="bg-[#EFF6FF] text-[#1E40AF] text-xs px-2 py-1 rounded-full font-medium">{enquiry.bookingContext.service?.name}</span>
-                    <span className="bg-[#EEF2F7] text-[#475569] text-xs px-2 py-1 rounded-full font-medium">{enquiry.bookingContext.date}</span>
-                    <span className="bg-[#ECFDF5] text-[#166534] text-xs px-2 py-1 rounded-full font-medium">{enquiry.bookingContext.timeSlot}</span>
-                  </div>
-                )}
-                {expandedEnquiry === enquiry._id && (
-                  <div className="mt-3 p-4 bg-[#F5F7FA] rounded-lg"><p className="text-sm text-[#475569]">{enquiry.enquiryMessage}</p></div>
-                )}
-                <button onClick={() => setExpandedEnquiry(expandedEnquiry === enquiry._id ? null : enquiry._id)} className="text-sm text-[#00A6A6] mt-3 hover:underline font-medium">
-                  {expandedEnquiry === enquiry._id ? 'Hide' : 'View Message'}
-                </button>
+                ))}
               </div>
-            ))
-          )}
-            </div>
+            )}
           </div>
         )}
 
         {/* Appointments */}
         {activeSection === 'appointments' && (
           <div>
-            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Appointments</h1><p className="text-[#667085] mt-1">Manage your consultations and payments</p></div>
-            <div className="space-y-4">
-          {appointments.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center text-[#667085]">No appointments yet. Book a consultation to get started!</div>
-          ) : (
-            appointments.map((appt: any) => (
-              <div key={appt._id} className="bg-white rounded-xl border border-[#E5EAF0] p-5">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="font-semibold text-[#1B2A4A] capitalize">{appt.consultationType} Consultation</p>
-                    <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
-                    <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
-                    <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} + ₦{appt.platformFee?.toLocaleString()} platform fee</p>
-                    <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total: ₦{appt.totalAmount?.toLocaleString()}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${appt.paymentStatus === 'paid' ? 'bg-[#ECFDF5] text-[#166534]' : 'bg-[#FFFBEB] text-[#92400E]'}`}>{appt.paymentStatus}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        appt.status === 'confirmed' ? 'bg-[#EFF6FF] text-[#1E40AF]' :
-                        appt.status === 'completed' ? 'bg-[#ECFDF5] text-[#166534]' :
-                        appt.status === 'cancelled' ? 'bg-[#FEF2F2] text-[#991B1B]' :
-                        'bg-[#EEF2F7] text-[#667085]'
-                      }`}>{appt.status}</span>
+            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Appointments</h1><p className="text-[#667085] mt-1">Manage your scheduled consultations</p></div>
+            {appointments.length === 0 ? (
+              <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center">
+                <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No appointments yet</h3>
+                <p className="text-[#667085] mb-6">Your booked consultations will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {appointments.map((appt: any) => (
+                  <div key={appt._id} className="bg-white rounded-xl border border-[#E5EAF0] p-5 hover:bg-[#F5F7FA] transition-colors">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold text-[#1B2A4A] capitalize">{appt.consultationType} Consultation</p>
+                        <p className="text-sm text-[#667085]">Lawyer: {appt.lawyerId?.userId?.firstName} {appt.lawyerId?.userId?.lastName} ({appt.lawyerId?.userId?.email})</p>
+                        <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
+                        <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
+                        <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} + ₦{appt.platformFee?.toLocaleString()} platform fee</p>
+                        <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total: ₦{appt.totalAmount?.toLocaleString()}</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.paymentStatus === 'paid' ? 'bg-[#ECFDF5] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}`}>{appt.paymentStatus}</span>
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.status === 'confirmed' ? 'bg-[#EFF6FF] text-[#1E40AF]' : appt.status === 'completed' ? 'bg-[#ECFDF5] text-[#166534]' : appt.status === 'cancelled' ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-[#F5F7FA] text-[#667085]'}`}>{appt.status}</span>
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-2 md:flex-row items-end">
+                        {appt.paymentStatus === 'paid' && appt.status !== 'cancelled' && appt.status !== 'completed' && appt.meetingLink && (
+                          <a href={appt.meetingLink} target="_blank" rel="noopener noreferrer" className="bg-[#5DBB63] text-white px-4 py-2 rounded-lg hover:bg-[#4CA652] font-semibold text-sm text-center transition-colors">Join Consultation</a>
+                        )}
+                        {appt.paymentStatus === 'paid' && appt.status !== 'cancelled' && appt.status !== 'completed' && !appt.meetingLink && (
+                          <button className="bg-[#00A6A6] text-white px-4 py-2 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors" onClick={() => router.push(`/appointment/${appt._id}`)}>View Details</button>
+                        )}
+                        {appt.paymentStatus === 'unpaid' && (
+                          <a href={`/payment/checkout?appointmentId=${appt._id}&amount=${appt.totalAmount}`} className="bg-[#F59E0B] text-white px-4 py-2 rounded-lg hover:bg-[#D97706] font-semibold text-sm text-center transition-colors">Complete Payment</a>
+                        )}
+                        {appt.status === 'confirmed' && appt.paymentStatus === 'paid' && !appt.meetingLink && (
+                          <button className="border-2 border-[#00A6A6] text-[#00A6A6] px-4 py-2 rounded-lg hover:bg-[#00A6A6] hover:text-white font-semibold text-sm transition-colors">Waiting for Meet Link</button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2 items-end">
-                    {appt.paymentStatus !== 'paid' && appt.status !== 'cancelled' && (
-                      <div className="flex gap-2">
-                        <button onClick={() => handleRetryPayment(appt)} className="bg-[#1B2A4A] text-white px-4 py-2 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">Pay Now</button>
-                        <button onClick={() => handleCancelAppointment(appt._id)} className="bg-[#FEF2F2] text-[#EF4444] px-4 py-2 rounded-lg hover:bg-[#FEE2E2] font-semibold text-sm transition-colors">Cancel</button>
-                      </div>
-                    )}
-                    {appt.paymentStatus === 'paid' && appt.status !== 'cancelled' && appt.status !== 'completed' && appt.meetingLink && (
-                      <a href={appt.meetingLink} target="_blank" rel="noopener noreferrer" className="bg-[#5DBB63] text-white px-4 py-2 rounded-lg hover:bg-[#4CA652] font-semibold text-sm text-center transition-colors">Join Consultation</a>
-                    )}
-                    {appt.status === 'completed' && (
-                      <button onClick={() => router.push(`/lawyers/${appt.lawyerId?._id || appt.lawyerId}`)} className="bg-[#00A6A6] text-white px-4 py-2 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors">Leave a Review</button>
-                    )}
-                  </div>
-                </div>
+                ))}
               </div>
-            ))
-          )}
-            </div>
+            )}
           </div>
         )}
 
         {/* Profile */}
         {activeSection === 'profile' && (
           <div>
-            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Edit Profile</h1><p className="text-[#667085] mt-1">Manage your personal details</p></div>
-            <div className="bg-white rounded-xl border border-[#E5EAF0] p-8 max-w-lg">
-          <form onSubmit={handleProfileUpdate} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">First Name</label>
-                <input type="text" value={profileForm.firstName} onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })}
-                  className="w-full px-4 py-3 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] text-sm" placeholder="First name" />
+            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Profile Settings</h1><p className="text-[#667085] mt-1">Update your personal information</p></div>
+            <form onSubmit={handleProfileUpdate} className="bg-white rounded-xl border border-[#E5EAF0] p-6 max-w-xl space-y-5">
+              <div className="grid md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-medium text-[#1B2A4A] mb-1">First Name</label>
+                  <input type="text" value={profileForm.firstName} onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })} className="w-full px-4 py-2 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6]" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#1B2A4A] mb-1">Last Name</label>
+                  <input type="text" value={profileForm.lastName} onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })} className="w-full px-4 py-2 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6]" />
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Last Name</label>
-                <input type="text" value={profileForm.lastName} onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
-                  className="w-full px-4 py-3 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] text-sm" placeholder="Last name" />
+                <label className="block text-sm font-medium text-[#1B2A4A] mb-1">Phone Number</label>
+                <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="w-full px-4 py-2 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6]" placeholder="e.g., +234 801 234 5678" />
               </div>
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Phone Number</label>
-              <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                className="w-full px-4 py-3 border border-[#E5EAF0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] text-sm" placeholder="e.g., +234 800 000 0000" />
-            </div>
-            <button type="submit" className="bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">Save Changes</button>
-          </form>
-            </div>
+              <button type="submit" className="w-full bg-[#1B2A4A] text-white py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">Save Changes</button>
+            </form>
           </div>
         )}
       </main>

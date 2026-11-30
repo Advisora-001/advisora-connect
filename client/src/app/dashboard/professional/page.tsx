@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateProfessionalProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
+import { useFeaturedListingStatus, usePurchaseFeaturedListing } from "@/hooks/useFeaturedListing";
+import { LeadUnlockCard, FeaturedListingCard } from "@/components/LeadUnlockCard";
 import { AppSidebar, sidebarConfigs } from "@/components/AppSidebar";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, Modal, Badge, Select, Skeleton } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
@@ -30,6 +32,10 @@ export default function ProfessionalDashboard() {
 
   // Data fetching hooks
   const { data: professional, isLoading: profLoading, refetch: refetchProfessional } = useProfessional(profile?._id, !!profile?._id);
+
+  // Featured listing hooks
+  const { data: featuredStatus, refetch: refetchFeatured } = useFeaturedListingStatus(professional?._id ?? null);
+  const { mutate: purchaseFeatured } = usePurchaseFeaturedListing();
   const { data: leadsData, isLoading: leadsLoading, refetch: refetchLeads } = useLeads();
   const { data: appointmentsData, isLoading: apptLoading, refetch: refetchAppointments } = useProfessionalAppointments();
   const { data: walletData, isLoading: walletLoading, refetch: refetchWallet } = useWallet();
@@ -342,7 +348,21 @@ export default function ProfessionalDashboard() {
                           </div>
                         )}
                       </div>
-                      {lead.status === "pending" && (
+                      {/* Pay-per-lead unlock card for pending unpaid leads */}
+                      {lead.status === "pending" && lead.paymentStatus === "unpaid" && (
+                        <LeadUnlockCard lead={lead} onLeadUnlocked={() => refetchLeads()} />
+                      )}
+                      {lead.status === "pending" && lead.paymentStatus === "paid" && (
+                        <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20 animate-fade-in">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="font-semibold text-[#166534]">Contact Details (Unlocked)</p>
+                            <Badge variant="success" size="sm">Unlocked</Badge>
+                          </div>
+                          <p className="text-[#1B2A4A] text-sm">📧 {lead.clientEmail}</p>
+                          {lead.clientPhone && <p className="text-[#1B2A4A] text-sm">📱 {lead.clientPhone}</p>}
+                        </div>
+                      )}
+                      {lead.status === "pending" && !lead.paymentStatus && (
                         <div className="flex gap-3">
                           <Button
                             onClick={() => handleRespond(lead._id, "accepted")}
@@ -683,6 +703,18 @@ export default function ProfessionalDashboard() {
                     <Button type="button" onClick={handleSubmitDeclaration} disabled={submitDeclarationMutation.isPending} variant="secondary" size="sm">
                       {submitDeclarationMutation.isPending ? "Submitting..." : "Submit Declaration"}
                     </Button>
+                  </div>
+                )}
+
+                {/* Featured Listing */}
+                {professional?.verificationStatus === "verified" && (
+                  <div className="mt-4">
+                    <FeaturedListingCard
+                      professionalId={professional._id}
+                      isActive={featuredStatus?.isActive || false}
+                      endDate={featuredStatus?.endDate}
+                      onPurchase={() => purchaseFeatured(professional._id)}
+                    />
                   </div>
                 )}
 

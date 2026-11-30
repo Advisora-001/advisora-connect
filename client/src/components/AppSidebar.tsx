@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui';
+import { useSidebarSwipe } from '@/hooks/useSwipeGesture';
 
 interface SidebarConfig {
   items: Array<{
@@ -67,6 +68,9 @@ export function AppSidebar({
   className = '',
 }: AppSidebarProps) {
   const { logout } = useAuth();
+  const isMobileOpen = mobileOpen ?? false;
+  const { ref: sidebarRef, transform } = useSidebarSwipe(isMobileOpen, onMobileClose ?? (() => {}), 'left');
+  const sidebarRefTyped = sidebarRef as React.RefObject<HTMLDivElement>;
 
   const handleClick = (item: SidebarConfig['items'][0]) => {
     if (item.onClick) {
@@ -87,7 +91,7 @@ export function AppSidebar({
   return (
     <>
       {/* Mobile backdrop */}
-      {mobileOpen && (
+      {isMobileOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
           onClick={onMobileClose}
@@ -97,12 +101,14 @@ export function AppSidebar({
 
       {/* Sidebar */}
       <div
+        ref={sidebarRefTyped}
         className={`
           w-64 bg-[#1B2A4A] min-h-screen border-r border-[#2D3E5F] flex flex-col flex-shrink-0
           fixed md:relative z-50 transition-transform duration-200
-          ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+          ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
           ${className}
         `}
+        style={{ transform }}
         role="navigation"
         aria-label="Main navigation"
       >
