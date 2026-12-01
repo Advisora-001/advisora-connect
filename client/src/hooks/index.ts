@@ -12,6 +12,7 @@ export * from './useFractional';
 export * from './useFirms';
 export * from './useLeadPayments';
 export * from './useFeaturedListing';
+export * from './useJobPosts';
 
 // Resolve duplicate formatPrice export - useSubscription takes precedence
 export { formatPrice } from './useSubscription';

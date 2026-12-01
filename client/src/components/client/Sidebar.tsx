@@ -4,17 +4,18 @@ import React from "react";
 import { useAuth } from "@/context/AuthContext";
 
 interface SidebarProps {
-  activeSection: "dashboard" | "enquiries" | "appointments" | "profile";
-  onSectionChange: (section: "dashboard" | "enquiries" | "appointments" | "profile") => void;
+  activeSection: "dashboard" | "jobs" | "enquiries" | "appointments" | "profile";
+  onSectionChange: (section: "dashboard" | "jobs" | "enquiries" | "appointments" | "profile") => void;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
 }
 
 const menuItems = [
-  { id: "profile", label: "Profile", icon: "👤" },
   { id: "dashboard", label: "Dashboard", icon: "📊" },
+  { id: "jobs", label: "My Jobs", icon: "📋" },
   { id: "enquiries", label: "Enquiries", icon: "📨" },
   { id: "appointments", label: "Appointments", icon: "📅" },
+  { id: "profile", label: "Profile", icon: "👤" },
 ];
 
 export default function ClientSidebar({ activeSection, onSectionChange, mobileOpen, onMobileClose }: SidebarProps) {

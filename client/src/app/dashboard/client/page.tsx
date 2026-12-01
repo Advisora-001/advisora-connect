@@ -6,19 +6,23 @@ import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import ClientSidebar from '@/components/client/Sidebar';
 import { toast } from 'sonner';
+import { useMyJobPosts } from '@/hooks/useJobPosts';
+import { JobCard } from '@/components/JobCard';
 
 export default function ClientDashboard() {
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
   const [enquiries, setEnquiries] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState<
-    'dashboard' | 'enquiries' | 'appointments' | 'profile'
+    'dashboard' | 'jobs' | 'enquiries' | 'appointments' | 'profile'
   >('dashboard');
   const [expandedEnquiry, setExpandedEnquiry] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [bookingLoading, setBookingLoading] = useState<string | null>(null);
   const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '', phone: '' });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const { data: myJobsData, isLoading: jobsLoading, refetch: refetchJobs } = useMyJobPosts();
 
   useEffect(() => {
     if (loading) return;
@@ -202,8 +206,65 @@ export default function ClientDashboard() {
           </div>
         )}
 
-        {/* Profile */}
-        {activeSection === 'profile' && (
+        {/* My Jobs */}
+        {activeSection === 'jobs' && (
+          <div>
+            <div className="mb-8 flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Legal Jobs</h1>
+                <p className="text-[#667085] mt-1">Manage your posted legal jobs and review proposals</p>
+              </div>
+              <a href="/jobs/new" className="bg-[#1B2A4A] text-white px-5 py-2.5 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Post New Job
+              </a>
+            </div>
+            {jobsLoading ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="bg-white rounded-xl border border-[#E5EAF0] p-5 animate-pulse space-y-3">
+                    <div className="h-5 bg-[#E5EAF0] rounded w-1/3"></div>
+                    <div className="h-4 bg-[#E5EAF0] rounded w-full"></div>
+                    <div className="h-4 bg-[#E5EAF0] rounded w-2/3"></div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                {myJobsData && myJobsData.length > 0 ? (
+                  <div className="space-y-4">
+                    {myJobsData.map((job: any) => (
+                      <JobCard
+                        key={job._id}
+                        job={job}
+                        onViewProposals={(jobId: string) => router.push(`/dashboard/client/jobs/${jobId}`)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center">
+                    <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No jobs posted yet</h3>
+                    <p className="text-[#667085] mb-6">Post your first legal job to start receiving proposals from verified lawyers.</p>
+                    <a href="/jobs/new" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                      </svg>
+                      Post Your First Legal Job
+                    </a>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Enquiries */}
+        {activeSection === 'enquiries' && (
           <div>
             <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Profile Settings</h1><p className="text-[#667085] mt-1">Update your personal information</p></div>
             <form onSubmit={handleProfileUpdate} className="bg-white rounded-xl border border-[#E5EAF0] p-6 max-w-xl space-y-5">

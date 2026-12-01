@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateProfessionalProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
 import { useFeaturedListingStatus, usePurchaseFeaturedListing } from "@/hooks/useFeaturedListing";
+import { usePublicJobPosts, useMyProposals, useSubmitProposal } from "@/hooks/useJobPosts";
 import { LeadUnlockCard, FeaturedListingCard } from "@/components/LeadUnlockCard";
 import { AppSidebar, sidebarConfigs } from "@/components/AppSidebar";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, Modal, Badge, Select, Skeleton } from "@/components/ui";
@@ -19,7 +20,7 @@ export default function ProfessionalDashboard() {
   const { user, profile, loading: authLoading, refreshUser } = useAuth();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<
-    "dashboard" | "enquiries" | "appointments" | "profile" | "payout" | "wallet" | "fractional" | "firms"
+    "dashboard" | "enquiries" | "appointments" | "profile" | "payout" | "wallet" | "fractional" | "firms" | "jobs"
   >("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -41,9 +42,16 @@ export default function ProfessionalDashboard() {
   const { data: walletData, isLoading: walletLoading, refetch: refetchWallet } = useWallet();
   const { data: notificationsData, refetch: refetchNotifications } = useNotifications();
 
+  // Job hooks
+  const { data: publicJobsData, isLoading: jobsLoading } = usePublicJobPosts({ limit: 10 });
+  const { data: myProposalsData, isLoading: myProposalsLoading } = useMyProposals();
+
   // Firm hooks
   const { data: firmsData, isLoading: firmsLoading, refetch: refetchFirms } = useMyFirms();
   const { data: firmPlansData, isLoading: firmPlansLoading } = useFirmPlans();
+
+  // Mutations
+  const { mutate: submitProposal, isPending: isSubmittingProposal } = useSubmitProposal();
 
   // Mutations
   const updateProfileMutation = useUpdateProfessionalProfile();
@@ -60,6 +68,72 @@ export default function ProfessionalDashboard() {
   const wallet = walletData;
   const notifications = notificationsData?.notifications || [];
   const unreadCount = notificationsData?.unreadCount || 0;
+
+  // Proposal modal state
+  const [proposalModal, setProposalModal] = useState<{ open: boolean; jobId: string; jobTitle: string } | null>(null);
+  const [proposalForm, setProposalForm] = useState<{
+    proposedFee: string;
+    proposedStructure: 'Flat Fee' | 'Hourly' | 'Retainer';
+    turnaroundTime: 'ASAP' | '3-5 Days' | '1 Week' | '2 Weeks' | '1 Month';
+    coverNote: string;
+  }>({
+    proposedFee: '',
+    proposedStructure: 'Flat Fee',
+    turnaroundTime: '1 Week',
+    coverNote: '',
+  });
+  const [proposalErrors, setProposalErrors] = useState<Record<string, string>>({});
+
+  const validateProposalForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!proposalForm.proposedFee) newErrors.proposedFee = 'Proposed fee is required';
+    else if (Number(proposalForm.proposedFee) < 5000) newErrors.proposedFee = 'Minimum fee is ₦5,000';
+
+    if (!proposalForm.proposedStructure) newErrors.proposedStructure = 'Fee structure is required';
+
+    if (!proposalForm.turnaroundTime) newErrors.turnaroundTime = 'Turnaround time is required';
+
+    if (!proposalForm.coverNote.trim()) newErrors.coverNote = 'Cover note is required';
+    else if (proposalForm.coverNote.length < 50) newErrors.coverNote = 'Cover note must be at least 50 characters';
+    else if (proposalForm.coverNote.length > 500) newErrors.coverNote = 'Cover note must not exceed 500 characters';
+
+    setProposalErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmitProposal = async () => {
+    if (!proposalModal) return;
+
+    if (!validateProposalForm()) return;
+
+    await submitProposal({
+      jobId: proposalModal.jobId,
+      params: {
+        proposedFee: Number(proposalForm.proposedFee),
+        proposedStructure: proposalForm.proposedStructure,
+        turnaroundTime: proposalForm.turnaroundTime as any,
+        coverNote: proposalForm.coverNote,
+      },
+    });
+
+    setProposalModal(null);
+  };
+
+  const handleSubmitProposalOpen = (jobId: string, jobTitle: string) => {
+    setProposalModal({ open: true, jobId, jobTitle });
+    setProposalForm({
+      proposedFee: '',
+      proposedStructure: 'Flat Fee',
+      turnaroundTime: '1 Week',
+      coverNote: '',
+    });
+    setProposalErrors({});
+  };
+
+  const closeProposalModal = () => {
+    setProposalModal(null);
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -222,7 +296,204 @@ export default function ProfessionalDashboard() {
     }
   };
 
-  const handleSubmitVerification = async () => {
+  // Job Board View Component
+const JobBoardView = ({ jobs, myProposals, isSubmitting, onSubmitProposal }: {
+  jobs: any[];
+  myProposals: any[];
+  isSubmitting: boolean;
+  onSubmitProposal: (jobId: string, jobTitle: string) => void;
+}) => {
+  const myProposalIds = new Set(myProposals?.map((p: any) => p.jobPostId?.toString()) || []);
+
+  return (
+    <div className="space-y-4">
+      {jobs.length === 0 ? (
+        <Card className="text-center py-16">
+          <div className="p-12 text-center text-[#667085]">
+            <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No open jobs found</h3>
+            <p className="text-[#667085] mb-4">Check back later for new opportunities.</p>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {jobs.map((job: any) => {
+            const alreadyApplied = myProposalIds.has(job._id);
+            const myProposal = myProposals?.find((p: any) => p.jobPostId?.toString() === job._id);
+
+            return (
+              <Card key={job._id} className="hover:shadow-lg transition-shadow">
+                <CardContent className="p-5">
+                  <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 flex-wrap mb-2">
+                        <h3 className="text-lg font-bold text-[#1B2A4A]">{job.title}</h3>
+                        <Badge variant={alreadyApplied ? 'success' : 'info'} size="sm">
+                          {alreadyApplied ? 'Applied' : 'Open'}
+                        </Badge>
+                      </div>
+                      <p className="text-[#667085] mb-3 line-clamp-2">{job.description}</p>
+                      <div className="flex flex-wrap gap-4 text-sm text-[#667085] mb-3">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 0111.314 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                          </svg>
+                          {job.location}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011-1v-2a1 1 0 011-1h2a1 1 0 001-1v-6.586l4.293 4.293a1 1 0 001.414-1.414l-7-7z" />
+                          </svg>
+                          {job.practiceArea}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <Badge variant="info" size="sm">{job.timelineUrgency}</Badge>
+                        </span>
+                      </div>
+                      <div className="mt-2 flex items-center gap-3">
+                        <span className="font-semibold text-[#1B2A4A]">Budget: {job.budgetRange}</span>
+                        <span className="text-[#667085]">Fee: {job.feeStructure}</span>
+                        <span className="text-[#667085]">₦{job.proposalsCount || 0} proposal{job.proposalsCount !== 1 ? 's' : ''}</span>
+                      </div>
+                    </div>
+                    <div className="md:w-auto md:flex-shrink-0 flex gap-2">
+                      {myProposal && (
+                        <Badge variant="success" size="md">Your Proposal: {myProposal.status}</Badge>
+                      )}
+                      {!alreadyApplied && (
+                        <Button
+                          onClick={() => onSubmitProposal(job._id, job.title)}
+                          disabled={isSubmitting}
+                          size="sm"
+                        >
+                          Submit Proposal
+                        </Button>
+                      )}
+                      {alreadyApplied && !myProposal && (
+                        <Badge variant="outline" size="md">Applied</Badge>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Proposal Modal
+const ProposalModal = ({ isOpen, onClose, jobTitle, onSubmit, isSubmitting, formData, setFormData, errors }: {
+  isOpen: boolean;
+  onClose: () => void;
+  jobTitle: string;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  formData: any;
+  setFormData: (data: any) => void;
+  errors: Record<string, string>;
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="p-6 border-b border-[#E5EAF0] flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-[#1B2A4A]">Submit Proposal</h2>
+            <p className="text-sm text-[#667085] mt-1">For: {jobTitle}</p>
+          </div>
+          <button onClick={onClose} className="text-[#94A3B8] hover:text-[#1B2A4A]">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-6 space-y-5">
+          <div>
+            <label className="block text-sm font-semibold text-[#1B2A4A] mb-1.5">
+              Proposed Fee (₦) *
+            </label>
+            <Input
+              type="number"
+              name="proposedFee"
+              value={formData.proposedFee}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, proposedFee: e.target.value }))}
+              placeholder="e.g., 50000"
+              min={5000}
+              step={1000}
+              error={errors.proposedFee}
+            />
+          </div>
+          <div>
+            <Select
+              name="proposedStructure"
+              label="Fee Structure *"
+              value={formData.proposedStructure}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, proposedStructure: e.target.value }))}
+              options={[
+                { value: 'Flat Fee', label: 'Flat Fee' },
+                { value: 'Hourly', label: 'Hourly' },
+                { value: 'Retainer', label: 'Retainer' },
+              ]}
+              error={errors.proposedStructure}
+            />
+          </div>
+          <div>
+            <Select
+              name="turnaroundTime"
+              label="Turnaround Time *"
+              value={formData.turnaroundTime}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, turnaroundTime: e.target.value }))}
+              options={[
+                { value: 'ASAP', label: 'ASAP' },
+                { value: '3-5 Days', label: '3-5 Days' },
+                { value: '1 Week', label: '1 Week' },
+                { value: '2 Weeks', label: '2 Weeks' },
+                { value: '1 Month', label: '1 Month' },
+              ]}
+              error={errors.turnaroundTime}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-[#1B2A4A] mb-1.5">
+              Cover Note * <span className="text-[#94A3B8]">({formData.coverNote.length}/500)</span>
+            </label>
+            <textarea
+              name="coverNote"
+              value={formData.coverNote}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, coverNote: e.target.value }))}
+              placeholder="Explain why you're the right lawyer for this job. Highlight relevant experience, approach, and value you bring..."
+              rows={5}
+              maxLength={500}
+              className={`w-full px-4 py-3 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] ${errors.coverNote ? 'border-red-500 focus:ring-red-200 focus:border-red-500' : 'border-[#E5EAF0]'}`}
+            />
+            {errors.coverNote && <p className="mt-1.5 text-sm text-red-600" role="alert">{errors.coverNote}</p>}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button onClick={onSubmit} disabled={isSubmitting} size="lg">
+              {isSubmitting ? 'Submitting...' : 'Submit Proposal'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const handleSubmitVerification = async () => {
     if (!professional?.category) {
       showToast.error("Please complete your profile first");
       return;
@@ -312,6 +583,33 @@ export default function ProfessionalDashboard() {
                   )}
                 </Card>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Enquiries */}
+        {/* Jobs - Browse and Submit Proposals */}
+        {activeSection === "jobs" && (
+          <div>
+            <div className="mb-8 flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Legal Job Board</h1>
+                <p className="text-[#667085] mt-1">Browse open legal jobs and submit proposals</p>
+              </div>
+            </div>
+            {jobsLoading ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <Skeleton key={i} variant="rectangular" className="rounded-xl bg-white border border-[#E5EAF0] p-5" style={{ minHeight: 120 }} />
+                ))}
+              </div>
+            ) : (
+              <JobBoardView
+                jobs={publicJobsData?.jobPosts || []}
+                myProposals={myProposalsData || []}
+                isSubmitting={isSubmittingProposal}
+                onSubmitProposal={handleSubmitProposal}
+              />
             )}
           </div>
         )}
@@ -944,3 +1242,106 @@ export default function ProfessionalDashboard() {
 
 // Import api for appointment mutations (they don't have hooks yet)
 import api from "@/lib/api";
+
+// Proposal Modal Component
+const ProposalModal = ({ isOpen, onClose, jobTitle, onSubmit, isSubmitting, formData, setFormData, errors }: {
+  isOpen: boolean;
+  onClose: () => void;
+  jobTitle: string;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  formData: any;
+  setFormData: (data: any) => void;
+  errors: Record<string, string>;
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="p-6 border-b border-[#E5EAF0] flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-[#1B2A4A]">Submit Proposal</h2>
+            <p className="text-sm text-[#667085] mt-1">For: {jobTitle}</p>
+          </div>
+          <button onClick={onClose} className="text-[#94A3B8] hover:text-[#1B2A4A]">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-6 space-y-5">
+          <div>
+            <label className="block text-sm font-semibold text-[#1B2A4A] mb-1.5">
+              Proposed Fee (₦) *
+            </label>
+            <Input
+              type="number"
+              name="proposedFee"
+              value={formData.proposedFee}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, proposedFee: e.target.value }))}
+              placeholder="e.g., 50000"
+              min={5000}
+              step={1000}
+              error={errors.proposedFee}
+            />
+          </div>
+          <div>
+            <Select
+              name="proposedStructure"
+              label="Fee Structure *"
+              value={formData.proposedStructure}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, proposedStructure: e.target.value }))}
+              options={[
+                { value: 'Flat Fee', label: 'Flat Fee' },
+                { value: 'Hourly', label: 'Hourly' },
+                { value: 'Retainer', label: 'Retainer' },
+              ]}
+              error={errors.proposedStructure}
+            />
+          </div>
+          <div>
+            <Select
+              name="turnaroundTime"
+              label="Turnaround Time *"
+              value={formData.turnaroundTime}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, turnaroundTime: e.target.value }))}
+              options={[
+                { value: 'ASAP', label: 'ASAP' },
+                { value: '3-5 Days', label: '3-5 Days' },
+                { value: '1 Week', label: '1 Week' },
+                { value: '2 Weeks', label: '2 Weeks' },
+                { value: '1 Month', label: '1 Month' },
+              ]}
+              error={errors.turnaroundTime}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-[#1B2A4A] mb-1.5">
+              Cover Note * <span className="text-[#94A3B8]">({formData.coverNote.length}/500)</span>
+            </label>
+            <textarea
+              name="coverNote"
+              value={formData.coverNote}
+              onChange={(e) => setFormData((prev: typeof formData) => ({ ...prev, coverNote: e.target.value }))}
+              placeholder="Explain why you're the right lawyer for this job. Highlight relevant experience, approach, and value you bring..."
+              rows={5}
+              maxLength={500}
+              className={`w-full px-4 py-3 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-[#00A6A6]/20 focus:border-[#00A6A6] ${errors.coverNote ? 'border-red-500 focus:ring-red-200 focus:border-red-500' : 'border-[#E5EAF0]'}`}
+            />
+            {errors.coverNote && <p className="mt-1.5 text-sm text-red-600" role="alert">{errors.coverNote}</p>}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button onClick={onSubmit} disabled={isSubmitting} size="lg">
+              {isSubmitting ? 'Submitting...' : 'Submit Proposal'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

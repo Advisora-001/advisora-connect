@@ -10,6 +10,6 @@ export { Progress, type ProgressProps } from './Progress';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, type CardProps } from './Card';
 export { Modal, ConfirmDialog, type ModalProps, type ConfirmDialogProps } from './Modal';
-export { Badge, type BadgeProps } from './Badge';
+export { Badge, type BadgeProps, type BadgeVariant } from './Badge';
 export { Select, type SelectProps, type SelectOption } from './Select';
 export { Skeleton, ProfessionalCardSkeleton, ProfessionalListSkeleton, DashboardStatSkeleton, DashboardStatsSkeleton, AppointmentRowSkeleton, NotificationItemSkeleton, TableRowSkeleton, type SkeletonProps } from './Skeleton';
