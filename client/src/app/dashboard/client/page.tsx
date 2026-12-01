@@ -47,7 +47,7 @@ export default function ClientDashboard() {
   };
 
   const handleRetryPayment = (appointment: any) => {
-    router.push('/payment/checkout?appointmentId=' + appointment._id + '&amount=' + appointment.totalAmount);
+    router.push('/payment/checkout?appointmentId=' + appointment._id + '&amount=' + appointment.consultationFee);
   };
 
   const handleBookFromAcceptedLead = async (lead: any) => {
@@ -56,7 +56,7 @@ export default function ClientDashboard() {
     setBookingLoading(lead._id);
     try {
       const response = await api.bookConsultation(lead._id, { date: ctx.date, timeSlot: ctx.timeSlot, duration: ctx.duration || 30, consultationType: ctx.consultationType || 'video' });
-      router.push(`/payment/checkout?appointmentId=${response.appointment._id}&amount=${response.paymentBreakdown.total}`);
+      router.push(`/payment/checkout?appointmentId=${response.appointment._id}&amount=${response.paymentBreakdown.consultationFee || response.paymentBreakdown.total}`);
     } catch (err: any) { toast.error('Booking failed. Please try again.'); setBookingLoading(null); }
   };
 
@@ -148,7 +148,7 @@ export default function ClientDashboard() {
                       </div>
                     )}
                     {enquiry.status === 'booked' && enquiry.paymentStatus === 'unpaid' && (
-                      <a href={`/payment/checkout?appointmentId=${enquiry.bookingContext?.appointmentId || ''}&amount=${enquiry.bookingContext?.totalAmount || ''}`} className="mt-4 inline-block bg-[#F59E0B] text-white px-4 py-2.5 rounded-lg hover:bg-[#D97706] font-semibold text-sm transition-colors">Complete Payment</a>
+                      <a href={`/payment/checkout?appointmentId=${enquiry.bookingContext?.appointmentId || ''}&amount=${enquiry.bookingContext?.totalAmount || enquiry.bookingContext?.consultationFee || ''}`} className="mt-4 inline-block bg-[#F59E0B] text-white px-4 py-2.5 rounded-lg hover:bg-[#D97706] font-semibold text-sm transition-colors">Complete Payment</a>
                     )}
                   </div>
                 ))}
@@ -177,8 +177,8 @@ export default function ClientDashboard() {
                         <p className="text-sm text-[#667085]">Lawyer: {appt.lawyerId?.userId?.firstName} {appt.lawyerId?.userId?.lastName} ({appt.lawyerId?.userId?.email})</p>
                         <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                         <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
-                        <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} + ₦{appt.platformFee?.toLocaleString()} platform fee</p>
-                        <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total: ₦{appt.totalAmount?.toLocaleString()}</p>
+                        <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} (Platform fee of 5% deducted at payout)</p>
+                        <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total to Pay: ₦{appt.consultationFee?.toLocaleString()}</p>
                         <div className="flex items-center gap-2 mt-2">
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.paymentStatus === 'paid' ? 'bg-[#ECFDF5] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}`}>{appt.paymentStatus}</span>
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.status === 'confirmed' ? 'bg-[#EFF6FF] text-[#1E40AF]' : appt.status === 'completed' ? 'bg-[#ECFDF5] text-[#166534]' : appt.status === 'cancelled' ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-[#F5F7FA] text-[#667085]'}`}>{appt.status}</span>
@@ -192,7 +192,7 @@ export default function ClientDashboard() {
                           <button className="bg-[#00A6A6] text-white px-4 py-2 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors" onClick={() => router.push(`/appointment/${appt._id}`)}>View Details</button>
                         )}
                         {appt.paymentStatus === 'unpaid' && (
-                          <a href={`/payment/checkout?appointmentId=${appt._id}&amount=${appt.totalAmount}`} className="bg-[#F59E0B] text-white px-4 py-2 rounded-lg hover:bg-[#D97706] font-semibold text-sm text-center transition-colors">Complete Payment</a>
+                          <a href={`/payment/checkout?appointmentId=${appt._id}&amount=${appt.totalAmount || appt.consultationFee}`} className="bg-[#F59E0B] text-white px-4 py-2 rounded-lg hover:bg-[#D97706] font-semibold text-sm text-center transition-colors">Complete Payment</a>
                         )}
                         {appt.status === 'confirmed' && appt.paymentStatus === 'paid' && !appt.meetingLink && (
                           <button className="border-2 border-[#00A6A6] text-[#00A6A6] px-4 py-2 rounded-lg hover:bg-[#00A6A6] hover:text-white font-semibold text-sm transition-colors">Waiting for Meet Link</button>

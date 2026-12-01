@@ -708,9 +708,10 @@ class ApiClient {
         balance: number;
         totalEarned: number;
         pendingBalance: number;
+        platformFeesOwed?: number;
         transactions: Array<{
           _id: string;
-          type: 'credit' | 'debit';
+          type: 'credit' | 'debit' | 'payout' | 'platform_fee';
           amount: number;
           description: string;
           reference?: string;
@@ -721,7 +722,30 @@ class ApiClient {
   }
 
   requestPayout(amount: number) {
-    return this.request<{ message: string; payout: unknown }>('/professionals/wallet/payout-request', { method: 'POST', body: { amount } });
+    return this.request<{
+      message: string;
+      payout: unknown;
+      wallet: {
+        balance: number;
+        totalEarned: number;
+        pendingBalance: number;
+        platformFeesOwed?: number;
+        transactions: Array<{
+          _id: string;
+          type: 'credit' | 'debit' | 'payout' | 'platform_fee';
+          amount: number;
+          description: string;
+          reference?: string;
+          createdAt: string;
+        }>;
+      };
+      breakdown?: {
+        requestedAmount: number;
+        payoutAmount: number;
+        platformFeesDeducted: number;
+        remainingPlatformFees: number;
+      };
+    }>('/professionals/wallet/payout-request', { method: 'POST', body: { amount } });
   }
 
   // ============================================

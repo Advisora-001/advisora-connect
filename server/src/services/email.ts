@@ -486,6 +486,43 @@ export const sendEngagementExpiredEmail = async (email: string, userName: string
   return sendEmail({ to: email, subject, html });
 };
 
+export const sendAppointmentCancelledEmail = async (email: string, userName: string, data: {
+  lawyerName: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  reason: string;
+}): Promise<boolean> => {
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+  const subject = 'Consultation Booking Cancelled - Advisora Connect';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="background-color: #EF4444; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 28px;">Advisora Connect</h1>
+        <p style="margin: 10px 0 0 0; opacity: 0.9;">Booking Cancelled</p>
+      </div>
+      <div style="background-color: #f8f9fa; padding: 40px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
+        <h2 style="color: #1B2A4A; margin-top: 0;">Booking Cancelled</h2>
+        <p>Hi ${userName},</p>
+        <p>Your consultation booking with <strong>${data.lawyerName}</strong> has been cancelled.</p>
+        <div style="background-color: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EF4444;">
+          <p style="margin: 0 0 10px 0;"><strong>Date:</strong> ${data.appointmentDate}</p>
+          <p style="margin: 0 0 10px 0;"><strong>Time:</strong> ${data.appointmentTime}</p>
+          <p style="margin: 0;"><strong>Reason:</strong> ${data.reason}</p>
+        </div>
+        <p>If you still wish to proceed with this consultation, you can re-book through the platform.</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${frontendUrl}/dashboard/client?section=appointments" style="background-color: #00A6A6; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">View Appointments</a>
+        </div>
+        <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Advisora Connect. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, html });
+};
+
 export const testEmailConnection = async (testEmail: string): Promise<{ success: boolean; message: string }> => {
   if (!resendReady || !resend) {
     return {

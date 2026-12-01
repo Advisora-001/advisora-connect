@@ -404,8 +404,11 @@ export const BookingResponseSchema = z.object({
   }),
   paymentBreakdown: z.object({
     consultationFee: z.number(),
-    platformFee: z.number(),
+    platformFee: z.number(), // 0 for upfront payment
+    platformFeePercent: z.number().optional(), // 5%
+    platformFeeAmount: z.number().optional(), // Calculated amount for display
     total: z.number(),
+    note: z.string().optional(),
   }),
 });
 
@@ -524,9 +527,10 @@ export const WalletSchema = z.object({
   balance: z.number(),
   totalEarned: z.number(),
   pendingBalance: z.number(),
+  platformFeesOwed: z.number().optional(),
   transactions: z.array(z.object({
     _id: ObjectIdSchema,
-    type: z.enum(['credit', 'debit']),
+    type: z.enum(['credit', 'debit', 'payout', 'platform_fee']),
     amount: z.number(),
     description: z.string(),
     reference: z.string().optional(),
@@ -538,6 +542,18 @@ export type Wallet = z.infer<typeof WalletSchema>;
 
 export const PayoutRequestSchema = z.object({
   amount: z.number().positive('Amount must be positive'),
+});
+
+export const PayoutRequestResponseSchema = z.object({
+  message: z.string(),
+  request: z.any(),
+  wallet: WalletSchema,
+  breakdown: z.object({
+    requestedAmount: z.number(),
+    payoutAmount: z.number(),
+    platformFeesDeducted: z.number(),
+    remainingPlatformFees: z.number(),
+  }).optional(),
 });
 
 export type PayoutRequest = z.infer<typeof PayoutRequestSchema>;

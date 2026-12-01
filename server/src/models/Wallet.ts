@@ -5,8 +5,9 @@ export interface IWallet extends Document {
   balance: number;
   totalEarned: number;
   pendingBalance: number;
+  platformFeesOwed: number; // Platform fees accumulated, deducted at payout
   transactions: {
-    type: 'credit' | 'debit' | 'payout';
+    type: 'credit' | 'debit' | 'payout' | 'platform_fee';
     amount: number;
     description: string;
     appointmentId?: mongoose.Types.ObjectId;
@@ -23,8 +24,9 @@ const walletSchema = new Schema<IWallet>(
     balance: { type: Number, default: 0 },
     totalEarned: { type: Number, default: 0 },
     pendingBalance: { type: Number, default: 0 },
+    platformFeesOwed: { type: Number, default: 0 },
     transactions: [{
-      type: { type: String, enum: ['credit', 'debit', 'payout'] },
+      type: { type: String, enum: ['credit', 'debit', 'payout', 'platform_fee'] },
       amount: { type: Number, required: true },
       description: { type: String },
       appointmentId: { type: Schema.Types.ObjectId, ref: 'Appointment' },

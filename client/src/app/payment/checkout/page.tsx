@@ -63,7 +63,7 @@ function PaymentCheckoutContent() {
         <h2 className="text-xl font-bold text-[#1B2A4A] mb-2">Proceeding to Payment</h2>
         <p className="text-[#667085] mb-6 text-sm">You will be redirected to Paystack to complete your payment.</p>
         <p className="text-lg font-bold text-[#1B2A4A]">Total: ₦{Number(amount).toLocaleString()}</p>
-        <p className="text-sm text-[#94A3B8] mt-2">Consultation Fee + Platform Fee</p>
+        <p className="text-sm text-[#5DBB63] mt-2">Consultation Fee (Platform fee of 5% deducted at payout)</p>
       </div>
     </div>
   );

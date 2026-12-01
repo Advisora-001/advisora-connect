@@ -129,7 +129,8 @@ export async function getPlatformFeePolicy(
 ): Promise<{ feeType: 'fixed' | 'percentage'; fixedAmount?: number; percentage?: number; minAmount?: number; maxAmount?: number; isActive: boolean }> {
   const policy = await PlatformFeePolicy.findOne({ transactionType, isActive: true }).lean();
   if (!policy) {
-    return { feeType: 'fixed', fixedAmount: Number(process.env.PLATFORM_FEE_AMOUNT) || 10000, isActive: true };
+    // Default to 5% for consultation, fixed for others
+    return { feeType: 'percentage', percentage: 5, isActive: true };
   }
   return {
     feeType: policy.feeType,

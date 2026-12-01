@@ -8,7 +8,7 @@ export interface ILead extends Document {
   leadFee: number;
   platformFee: number;
   paymentRef?: string;
-  paymentStatus: 'unpaid' | 'paid' | 'failed';
+  paymentStatus: 'unpaid' | 'paid' | 'failed' | 'pending';
   // Lead type
   leadType: 'consultation' | 'fractional';
   // Pay-per-lead fields
@@ -64,7 +64,7 @@ const leadSchema = new Schema<ILead>(
     paymentRef: { type: String },
     paymentStatus: {
       type: String,
-      enum: ['unpaid', 'paid', 'failed'],
+      enum: ['unpaid', 'paid', 'failed', 'pending'],
       default: 'unpaid',
     },
     // Lead type

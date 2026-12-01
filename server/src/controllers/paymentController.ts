@@ -100,17 +100,21 @@ const verifyPayment = async (req: Request, res: Response) => {
       );
 
       if (appointment) {
+        const PLATFORM_FEE_PERCENT = 5;
+        const platformFeeAmount = Math.round(appointment.consultationFee * PLATFORM_FEE_PERCENT / 100);
+
         await PaymentRecord.create({
           userId: meta.userId,
           appointmentId: meta.appointmentId,
           lawyerId: appointment.lawyerId,
           clientId: appointment.clientId,
           amount: appointment.totalAmount,
-          platformFee: appointment.platformFee,
+          platformFee: platformFeeAmount,
           lawyerAmount: appointment.consultationFee,
           paystackRef: reference,
           status: 'completed',
           type: 'consultation',
+          metadata: { platformFeePercent: PLATFORM_FEE_PERCENT, platformFeeAmount },
         });
 
         // Update lead status to booked after successful payment
@@ -151,24 +155,35 @@ const verifyPayment = async (req: Request, res: Response) => {
           );
         } catch {}
 
-        // Credit lawyer wallet
+        // Credit lawyer wallet (full consultation fee, platform fee tracked for payout deduction)
         try {
           const lawyerAmount = appointment.consultationFee || 0;
+          const PLATFORM_FEE_PERCENT = 5;
+          const platformFeeAmount = Math.round(lawyerAmount * PLATFORM_FEE_PERCENT / 100);
+
           if (lawyerAmount > 0) {
             let wallet = await Wallet.findOne({ lawyerId: appointment.lawyerId });
             if (!wallet) {
-              wallet = new Wallet({ lawyerId: appointment.lawyerId, balance: 0, totalEarned: 0, pendingBalance: 0 });
+              wallet = new Wallet({ lawyerId: appointment.lawyerId, balance: 0, totalEarned: 0, pendingBalance: 0, platformFeesOwed: 0 });
             }
             wallet.balance += lawyerAmount;
             wallet.totalEarned += lawyerAmount;
+            wallet.platformFeesOwed += platformFeeAmount;
             wallet.transactions.push({
               type: 'credit',
               amount: lawyerAmount,
               description: `Consultation payment - ${appointment.consultationType}`,
               appointmentId: appointment._id,
             });
+            // Track platform fee as a separate transaction
+            wallet.transactions.push({
+              type: 'platform_fee',
+              amount: platformFeeAmount,
+              description: `Platform fee (${PLATFORM_FEE_PERCENT}%) for consultation - ${appointment.consultationType}`,
+              appointmentId: appointment._id,
+            });
             await wallet.save();
-            console.log(`Wallet credited for lawyer ${appointment.lawyerId}: ₦${lawyerAmount}`);
+            console.log(`Wallet credited for lawyer ${appointment.lawyerId}: ₦${lawyerAmount}, Platform fee owed: ₦${platformFeeAmount}`);
           }
         } catch (walletErr) {
           console.error('Failed to credit lawyer wallet:', walletErr);

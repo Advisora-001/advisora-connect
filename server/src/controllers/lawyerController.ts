@@ -534,33 +534,75 @@ const requestPayout = async (req: AuthRequest, res: Response) => {
     }
 
     const wallet = await Wallet.findOne({ lawyerId: profile._id });
-    if (!wallet || wallet.balance < amount) {
-      return res.status(400).json({ message: 'Insufficient balance' });
+    if (!wallet) {
+      return res.status(404).json({ message: 'Wallet not found' });
     }
+
+    // Calculate platform fees owed (5% of consultation earnings)
+    const platformFeesOwed = wallet.platformFeesOwed || 0;
+    const availableForPayout = wallet.balance - platformFeesOwed;
+
+    if (availableForPayout <= 0) {
+      return res.status(400).json({
+        message: 'Insufficient balance after platform fees',
+        balance: wallet.balance,
+        platformFeesOwed,
+        availableForPayout: 0
+      });
+    }
+
+    // Cap requested amount to available balance after fees
+    const payoutAmount = Math.min(amount, availableForPayout);
 
     // Create payout request
     const PayoutRequest = await import('../models/PayoutRequest').then(m => m.default);
     const request = await PayoutRequest.create({
       lawyerId: profile._id,
       walletId: wallet._id,
-      amount,
+      amount: payoutAmount,
       bankName: profile.bankName,
       accountNumber: profile.accountNumber,
       accountName: profile.accountName,
       status: 'pending',
     });
 
-    wallet.balance -= amount;
-    wallet.pendingBalance += amount;
+    // Deduct payout amount from balance
+    wallet.balance -= payoutAmount;
+    wallet.pendingBalance += payoutAmount;
+
+    // Deduct proportional platform fees
+    const feeRatio = payoutAmount / availableForPayout;
+    const feesDeducted = Math.round(platformFeesOwed * feeRatio);
+    wallet.platformFeesOwed -= feesDeducted;
+
     wallet.transactions.push({
       type: 'payout',
-      amount,
-      description: 'Payout requested',
+      amount: payoutAmount,
+      description: `Payout requested (₦${feesDeducted.toLocaleString()} platform fees deducted)`,
       payoutRequestId: request._id,
     });
+    // Record platform fee deduction
+    if (feesDeducted > 0) {
+      wallet.transactions.push({
+        type: 'platform_fee',
+        amount: -feesDeducted,
+        description: `Platform fee deducted from payout`,
+        payoutRequestId: request._id,
+      });
+    }
     await wallet.save();
 
-    res.status(201).json({ message: 'Payout request submitted', request, wallet });
+    res.status(201).json({
+      message: 'Payout request submitted',
+      request,
+      wallet,
+      breakdown: {
+        requestedAmount: amount,
+        payoutAmount,
+        platformFeesDeducted: feesDeducted,
+        remainingPlatformFees: wallet.platformFeesOwed
+      }
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
   }

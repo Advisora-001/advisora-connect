@@ -62,7 +62,7 @@ export const requestFractionalGC = async (req: AuthRequest, res: Response) => {
     }
 
     // Create lead with fractional type
-    const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
+    const PLATFORM_FEE_PERCENT = 5; // 5% platform fee deducted at payout
 
     const lead = await Lead.create({
       lawyerId,
@@ -70,7 +70,7 @@ export const requestFractionalGC = async (req: AuthRequest, res: Response) => {
       leadType: 'fractional',
       enquiryMessage: message || `Fractional GC request for ${companyName}`,
       leadFee: 0,
-      platformFee: PLATFORM_FEE,
+      platformFee: 0, // No platform fee collected upfront
       clientName: `${user.firstName} ${user.lastName}`,
       clientEmail: user.email,
       clientPhone: user.phone || '',

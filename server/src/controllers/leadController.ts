@@ -56,7 +56,6 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
       status: { $in: ['pending', 'accepted', 'booked'] },
     });
 
-    const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
     const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
     const isFirstEnquiry = !existingLead;
 
@@ -68,7 +67,7 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
       clientId: user._id,
       enquiryMessage,
       leadFee: LEAD_FEE,
-      platformFee: isFirstEnquiry ? 0 : PLATFORM_FEE,
+      platformFee: 0, // No platform fee collected upfront (5% deducted at payout)
       clientName: clientName || `${user.firstName} ${user.lastName}`,
       clientEmail: clientEmail || user.email,
       clientPhone: clientPhone || user.phone || '',
@@ -100,7 +99,7 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
     res.status(201).json({
       message: 'Booking request submitted. The lawyer will review and respond.',
       lead,
-      platformFeeApplied: !isFirstEnquiry,
+      platformFeeApplied: false,
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
@@ -148,14 +147,13 @@ const createLead = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
 
-    // First enquiry per matter is free; additional enquiries incur platform fee
+    // First enquiry per matter is free; additional enquiries incur lead fee
     const existingEnquiry = await Lead.findOne({
       clientId: user._id,
       lawyerId,
       status: { $in: ['pending', 'accepted', 'booked'] },
     });
 
-    const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
     const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
     const isFirstEnquiry = !existingEnquiry;
 
@@ -164,7 +162,7 @@ const createLead = async (req: AuthRequest, res: Response) => {
       clientId: user._id,
       enquiryMessage,
       leadFee: LEAD_FEE, // Fixed fee for lawyer to unlock
-      platformFee: isFirstEnquiry ? 0 : PLATFORM_FEE, // Platform fee for additional enquiries
+      platformFee: 0, // No platform fee collected upfront
       clientName,
       clientEmail,
       clientPhone,
@@ -185,9 +183,9 @@ const createLead = async (req: AuthRequest, res: Response) => {
     }
 
     res.status(201).json({
-      message: isFirstEnquiry ? 'Enquiry submitted (free)' : 'Enquiry submitted (platform fee applies)',
+      message: isFirstEnquiry ? 'Enquiry submitted (free)' : 'Enquiry submitted',
       lead,
-      platformFeeApplied: !isFirstEnquiry,
+      platformFeeApplied: false,
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
@@ -271,40 +269,64 @@ const bookConsultation = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: 'Lawyer must accept the enquiry before booking' });
     }
 
+    // Check if lead has booking context (from wizard) or if client provides new details
+    const bookingContext = lead.bookingContext;
+    const date = req.body.date || bookingContext?.date;
+    const timeSlot = req.body.timeSlot || bookingContext?.timeSlot;
+    const duration = req.body.duration || bookingContext?.duration || 30;
+    const consultationType = req.body.consultationType || bookingContext?.consultationType || 'video';
+
+    if (!date || !timeSlot) {
+      return res.status(400).json({ message: 'Date and time slot are required' });
+    }
+
     const lawyer = await LawyerProfile.findById(lead.lawyerId);
     if (!lawyer) {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
 
-    const PLATFORM_FEE = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
+    const PLATFORM_FEE_PERCENT = 5; // 5% platform fee deducted at payout
     const consultationFee = lawyer.consultationFee || 0;
-    const totalAmount = consultationFee + PLATFORM_FEE;
+    const totalAmount = consultationFee; // Client pays only consultation fee (platform fee deducted at payout)
 
-    // Create appointment record (payment handled separately via payment route)
+    // Generate payment reference for tracking
+    const paymentRef = `pay_${lead._id}_${Date.now()}`;
+
+    // Create appointment record with pending payment status
     const appointment = await Appointment.create({
       lawyerId: lead.lawyerId,
       clientId: lead.clientId,
       leadId: lead._id,
-      date: new Date(req.body.date),
-      timeSlot: req.body.timeSlot,
-      duration: req.body.duration || 30,
-      consultationType: req.body.consultationType || 'video',
+      date: new Date(date),
+      timeSlot,
+      duration,
+      consultationType,
       consultationFee,
-      platformFee: PLATFORM_FEE,
+      platformFee: 0, // No platform fee collected upfront
       totalAmount,
-      paymentStatus: 'unpaid',
+      paymentStatus: 'pending',
+      paymentRef,
     });
 
-    // Keep lead status as 'accepted' until payment is verified
-    // lead.status = 'booked' happens in payment webhook after payment success
+    // Update lead status to 'booked' immediately with pending payment
+    lead.status = 'booked';
+    lead.paymentStatus = 'pending';
+    lead.paymentRef = paymentRef;
+    await lead.save();
+
+    const platformFeeAmount = Math.round(consultationFee * PLATFORM_FEE_PERCENT / 100);
 
     res.status(201).json({
       message: 'Consultation booked. Proceed to payment.',
       appointment,
+      paymentRef,
       paymentBreakdown: {
         consultationFee,
-        platformFee: PLATFORM_FEE,
+        platformFee: 0, // No platform fee collected upfront
+        platformFeePercent: PLATFORM_FEE_PERCENT,
+        platformFeeAmount, // For display purposes only
         total: totalAmount,
+        note: `Platform fee of ${PLATFORM_FEE_PERCENT}% (₦${platformFeeAmount.toLocaleString()}) will be deducted at payout`
       },
     });
   } catch (error) {

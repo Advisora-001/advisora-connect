@@ -4,10 +4,12 @@ import dotenv from 'dotenv';
 import FractionalProposal from '../models/FractionalProposal';
 import Engagement from '../models/Engagement';
 import Lead from '../models/Lead';
+import Appointment from '../models/Appointment';
 import User from '../models/User';
 import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import { createNotification } from '../controllers/notificationController';
-import { sendEmail, sendProposalExpiredEmail, sendEngagementExpiredEmail } from '../services/email';
+import { sendEmail, sendProposalExpiredEmail, sendEngagementExpiredEmail, sendAppointmentCancelledEmail } from '../services/email';
 
 dotenv.config();
 
@@ -188,6 +190,110 @@ const checkEngagementExpiry = async () => {
     console.log(`Engagement expiry check completed. Expired ${expiredEngagements.length} engagements.`);
   } catch (error: any) {
     console.error('Engagement expiry check error:', error);
+  }
+};
+
+// ============================================
+// Appointment Expiry (Unpaid for > 30 minutes)
+// ============================================
+
+const checkAppointmentExpiry = async () => {
+  try {
+    const now = new Date();
+    const thirtyMinutesAgo = new Date(now.getTime() - 30 * 60 * 1000);
+
+    // Find appointments that are unpaid/pending for more than 30 minutes
+    const expiredAppointments = await Appointment.find({
+      paymentStatus: { $in: ['unpaid', 'pending'] },
+      createdAt: { $lt: thirtyMinutesAgo },
+      status: { $nin: ['cancelled', 'completed'] },
+    })
+      .populate('lawyerId')
+      .populate('clientId')
+      .populate('leadId');
+
+    console.log(`Found ${expiredAppointments.length} expired unpaid appointments`);
+
+    for (const appointment of expiredAppointments) {
+      // Cancel the appointment
+      appointment.status = 'cancelled';
+      appointment.paymentStatus = 'failed';
+      await appointment.save();
+
+      // Update lead if exists
+      if (appointment.leadId) {
+        const lead = await Lead.findById(appointment.leadId);
+        if (lead && lead.status === 'booked') {
+          // Revert lead status to accepted so it can be re-booked
+          lead.status = 'accepted';
+          lead.paymentStatus = 'unpaid';
+          await lead.save();
+        }
+      }
+
+      // Get populated data
+      const lawyer = appointment.lawyerId as any;
+      const client = appointment.clientId as any;
+
+      // Notify client
+      try {
+        if (client) {
+          await createNotification(
+            client._id.toString(),
+            'appointment_expired',
+            'Booking Expired',
+            `Your booking for ${appointment.consultationType} consultation has expired due to non-payment.`,
+            '/dashboard/client?section=appointments'
+          );
+        }
+      } catch {}
+
+      // Notify lawyer
+      try {
+        const lawyerProfile = await ProfessionalProfile.findById(appointment.lawyerId).populate('userId');
+        if (lawyerProfile && (lawyerProfile as any).userId) {
+          await createNotification(
+            (lawyerProfile as any).userId.toString(),
+            'appointment_expired',
+            'Booking Expired',
+            `Booking with ${client?.firstName} ${client?.lastName} expired due to non-payment.`,
+            '/dashboard/professional?section=appointments'
+          );
+        }
+      } catch {}
+
+      // Send emails
+      try {
+        if (client?.email) {
+          await sendAppointmentCancelledEmail(client.email, `${client?.firstName} ${client?.lastName}`, {
+            lawyerName: `${lawyer?.firstName} ${lawyer?.lastName}`,
+            appointmentDate: appointment.date.toLocaleDateString(),
+            appointmentTime: appointment.timeSlot,
+            reason: 'Payment not completed within 30 minutes',
+          });
+        }
+        if (lawyer?.email) {
+          const lawyerProfile = await LawyerProfile.findById(appointment.lawyerId).populate('userId');
+          if (lawyerProfile && (lawyerProfile as any).userId) {
+            const lawyerUser = (lawyerProfile as any).userId;
+            await sendAppointmentCancelledEmail(lawyerUser.email, `${lawyerUser.firstName} ${lawyerUser.lastName}`, {
+              lawyerName: `${lawyer?.firstName} ${lawyer?.lastName}`,
+              appointmentDate: appointment.date.toLocaleDateString(),
+              appointmentTime: appointment.timeSlot,
+              reason: 'Payment not completed within 30 minutes',
+            });
+          }
+        }
+      } catch (emailError) {
+        console.error('Failed to send expired appointment emails:', emailError);
+      }
+
+      console.log(`Expired appointment: ${appointment._id}`);
+    }
+
+    console.log(`Appointment expiry check completed. Cancelled ${expiredAppointments.length} unpaid appointments.`);
+  } catch (error: any) {
+    console.error('Appointment expiry check error:', error);
   }
 };
 
@@ -418,6 +524,12 @@ export const startCronJobs = async () => {
     await checkEngagementExpiry();
   });
 
+  // Run appointment expiry check every 15 minutes
+  scheduleJob('*/15 * * * *', async () => {
+    console.log('Running appointment expiry check...');
+    await checkAppointmentExpiry();
+  });
+
   // Send proposal expiry reminders daily at 9 AM
   scheduleJob('0 9 * * *', async () => {
     console.log('Sending proposal expiry reminders...');
@@ -439,6 +551,7 @@ export const runExpiryChecksOnce = async () => {
   await connectDB();
   await checkProposalExpiry();
   await checkEngagementExpiry();
+  await checkAppointmentExpiry();
   await sendProposalExpiryReminders();
   await sendEngagementRenewalReminders();
 };
@@ -449,4 +562,4 @@ export const stopCronJobs = () => {
   jobsStarted = false;
 };
 
-export { checkProposalExpiry, checkEngagementExpiry, sendProposalExpiryReminders, sendEngagementRenewalReminders };
+export { checkProposalExpiry, checkEngagementExpiry, checkAppointmentExpiry, sendProposalExpiryReminders, sendEngagementRenewalReminders };

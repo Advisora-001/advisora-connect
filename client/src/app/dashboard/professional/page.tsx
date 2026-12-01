@@ -1052,24 +1052,28 @@ const handleSubmitVerification = async () => {
               <p className="text-[#667085] mt-1">Track your earnings and request payouts</p>
             </div>
             {walletLoading ? (
-              <div className="grid md:grid-cols-3 gap-5 mb-6">
-                {[...Array(3)].map((_, i) => (
+              <div className="grid md:grid-cols-4 gap-5 mb-6">
+                {[...Array(4)].map((_, i) => (
                   <Skeleton key={i} variant="rectangular" className="rounded-xl bg-white border border-[#E5EAF0] p-6" style={{ minHeight: 100 }} />
                 ))}
               </div>
             ) : (
-              <div className="grid md:grid-cols-3 gap-5 mb-6">
+              <div className="grid md:grid-cols-4 gap-5 mb-6">
                 <Card>
-                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Balance</p>
+                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Total Balance</p>
                   <p className="text-3xl font-bold text-[#1B2A4A] mt-2">₦{wallet?.balance?.toLocaleString() || 0}</p>
                 </Card>
                 <Card>
-                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Total Earned</p>
-                  <p className="text-3xl font-bold text-[#5DBB63] mt-2">₦{wallet?.totalEarned?.toLocaleString() || 0}</p>
+                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Platform Fees (5%)</p>
+                  <p className="text-3xl font-bold text-[#F59E0B] mt-2">₦{wallet?.platformFeesOwed?.toLocaleString() || 0}</p>
                 </Card>
                 <Card>
-                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Pending</p>
-                  <p className="text-3xl font-bold text-[#F59E0B] mt-2">₦{wallet?.pendingBalance?.toLocaleString() || 0}</p>
+                  <p className="text-sm font-medium text-[#5DBB63] uppercase tracking-wide">Available for Payout</p>
+                  <p className="text-3xl font-bold text-[#5DBB63] mt-2">₦{((wallet?.balance ?? 0) - (wallet?.platformFeesOwed ?? 0))?.toLocaleString() || '0'}</p>
+                </Card>
+                <Card>
+                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Total Earned</p>
+                  <p className="text-3xl font-bold text-[#1B2A4A] mt-2">₦{wallet?.totalEarned?.toLocaleString() || 0}</p>
                 </Card>
               </div>
             )}
@@ -1078,11 +1082,27 @@ const handleSubmitVerification = async () => {
             <Card className="max-w-lg mb-6">
               <CardHeader>
                 <CardTitle>Request Payout</CardTitle>
-                <CardDescription>Payouts are processed manually by admin. Ensure your bank details are saved in Payout Settings.</CardDescription>
+                <CardDescription>Platform fee of 5% will be deducted from your payout. Ensure your bank details are saved in Payout Settings.</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-3">
-                  <Input type="number" value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value)} placeholder="Amount (₦)" />
+                <div className="flex flex-col gap-3">
+                  <div className="bg-[#F5F7FA] rounded-lg p-4 border border-[#E5EAF0]">
+                    <div className="grid grid-cols-3 gap-2 text-sm mb-3">
+                      <div>
+                        <p className="text-[#667085]">Total Balance</p>
+                        <p className="font-semibold text-[#1B2A4A]">₦{wallet?.balance?.toLocaleString() || 0}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#667085]">Platform Fees (5%)</p>
+                        <p className="font-semibold text-[#F59E0B]">₦{wallet?.platformFeesOwed?.toLocaleString() || 0}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#5DBB63]">Available for Payout</p>
+                        <p className="font-semibold text-[#5DBB63]">₦{((wallet?.balance ?? 0) - (wallet?.platformFeesOwed ?? 0))?.toLocaleString() || '0'}</p>
+                      </div>
+                    </div>
+                    <Input type="number" value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value)} placeholder="Amount (₦)" />
+                  </div>
                   <Button onClick={handleRequestPayout} disabled={actionLoading === "payout" || requestPayoutMutation.isPending} size="lg">
                     {actionLoading === "payout" || requestPayoutMutation.isPending ? "..." : "Request Payout"}
                   </Button>
@@ -1098,15 +1118,24 @@ const handleSubmitVerification = async () => {
               <CardContent>
                 {wallet && wallet.transactions && wallet.transactions.length > 0 ? (
                   <div className="divide-y divide-[#E5EAF0]">
-                    {[...wallet.transactions].reverse().map((tx: any, i: number) => (
-                      <div key={i} className="p-4 flex justify-between items-center">
-                        <div>
-                          <p className="text-sm font-medium text-[#1B2A4A]">{tx.description}</p>
-                          <p className="text-xs text-[#94A3B8]">{new Date(tx.createdAt).toLocaleDateString()} • {tx.type}</p>
+                    {[...wallet.transactions].reverse().map((tx: any, i: number) => {
+                      const isCredit = tx.type === 'credit';
+                      const isPlatformFee = tx.type === 'platform_fee';
+                      const isPayout = tx.type === 'payout';
+                      const isPositive = isCredit;
+                      const isNegative = isPlatformFee || isPayout;
+                      return (
+                        <div key={i} className="p-4 flex justify-between items-center">
+                          <div>
+                            <p className="text-sm font-medium text-[#1B2A4A]">{tx.description}</p>
+                            <p className="text-xs text-[#94A3B8]">{new Date(tx.createdAt).toLocaleDateString()} • {tx.type}</p>
+                          </div>
+                          <p className={`text-sm font-semibold ${isPositive ? 'text-[#5DBB63]' : isNegative ? 'text-[#EF4444]' : 'text-[#F59E0B]'}`}>
+                            {isPositive ? '+' : isNegative ? '-' : ''}₦{Math.abs(tx.amount)?.toLocaleString()}
+                          </p>
                         </div>
-                        <p className={`text-sm font-semibold ${tx.type === 'credit' ? 'text-[#5DBB63]' : 'text-[#EF4444]'}`}>{tx.type === 'credit' ? '+' : '-'}₦{tx.amount?.toLocaleString()}</p>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 ) : (
                   <div className="p-12 text-center text-[#667085]">No transactions yet.</div>
