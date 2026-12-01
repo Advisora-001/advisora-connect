@@ -8,8 +8,9 @@ import {
   acceptOnboardingAgreement,
   submitDeclaration,
   uploadPhoto,
+  getWallet,
+  requestPayout,
 } from '../controllers/professionalProfileController';
-import { getWallet, requestPayout } from '../controllers/lawyerController';
 import { getFeaturedStatus, initializeFeaturedPurchase, verifyFeaturedPurchase } from '../controllers/featuredListingController';
 import { protect, authorize } from '../middleware/auth';
 

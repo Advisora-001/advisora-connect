@@ -16,7 +16,7 @@ export interface IPayoutRequest extends Document {
 
 const payoutRequestSchema = new Schema<IPayoutRequest>(
   {
-    lawyerId: { type: Schema.Types.ObjectId, ref: 'LawyerProfile', required: true },
+    lawyerId: { type: Schema.Types.ObjectId, ref: 'ProfessionalProfile', required: true },
     walletId: { type: Schema.Types.ObjectId, ref: 'Wallet', required: true },
     amount: { type: Number, required: true },
     bankName: { type: String, required: true },

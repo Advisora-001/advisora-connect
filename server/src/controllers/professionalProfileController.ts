@@ -3,6 +3,8 @@ import ProfessionalCategory from '../models/ProfessionalCategory';
 import ProfessionalProfile from '../models/ProfessionalProfile';
 import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
+import Wallet from '../models/Wallet';
+import PayoutRequest from '../models/PayoutRequest';
 import { AuthRequest } from '../middleware/auth';
 import { canAddService, getEffectivePlan, getPlanEntitlements } from '../utils/entitlements';
 
@@ -348,6 +350,119 @@ const uploadPhoto = async (req: AuthRequest, res: Response) => {
   }
 };
 
+// @desc    Get professional wallet
+// @route   GET /api/professionals/wallet
+const getWallet = async (req: AuthRequest, res: Response) => {
+  try {
+    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    if (!profile) {
+      return res.status(404).json({ message: 'Professional profile not found' });
+    }
+
+    let wallet = await Wallet.findOne({ lawyerId: profile._id });
+    if (!wallet) {
+      wallet = new Wallet({ lawyerId: profile._id, balance: 0, totalEarned: 0, pendingBalance: 0 });
+      await wallet.save();
+    }
+
+    res.json({ wallet });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  }
+};
+
+// @desc    Request a payout
+// @route   POST /api/professionals/wallet/payout-request
+const requestPayout = async (req: AuthRequest, res: Response) => {
+  try {
+    const { amount } = req.body;
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ message: 'Valid payout amount is required' });
+    }
+
+    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    if (!profile) {
+      return res.status(404).json({ message: 'Professional profile not found' });
+    }
+
+    if (!profile.accountNumber || !profile.bankName || !profile.accountName) {
+      return res.status(400).json({ message: 'Please complete your payout details (bank info) before requesting a payout.' });
+    }
+
+    const wallet = await Wallet.findOne({ lawyerId: profile._id });
+    if (!wallet) {
+      return res.status(404).json({ message: 'Wallet not found' });
+    }
+
+    // Calculate platform fees owed (5% of consultation earnings)
+    const platformFeesOwed = wallet.platformFeesOwed || 0;
+    const availableForPayout = wallet.balance - platformFeesOwed;
+
+    if (availableForPayout <= 0) {
+      return res.status(400).json({
+        message: 'Insufficient balance after platform fees',
+        balance: wallet.balance,
+        platformFeesOwed,
+        availableForPayout: 0
+      });
+    }
+
+    // Cap requested amount to available balance after fees
+    const payoutAmount = Math.min(amount, availableForPayout);
+
+    // Create payout request
+    const request = await PayoutRequest.create({
+      lawyerId: profile._id,
+      walletId: wallet._id,
+      amount: payoutAmount,
+      bankName: profile.bankName,
+      accountNumber: profile.accountNumber,
+      accountName: profile.accountName,
+      status: 'pending',
+    });
+
+    // Deduct payout amount from balance
+    wallet.balance -= payoutAmount;
+    wallet.pendingBalance += payoutAmount;
+
+    // Deduct proportional platform fees
+    const feeRatio = payoutAmount / availableForPayout;
+    const feesDeducted = Math.round(platformFeesOwed * feeRatio);
+    wallet.platformFeesOwed -= feesDeducted;
+
+    wallet.transactions.push({
+      type: 'payout',
+      amount: payoutAmount,
+      description: `Payout requested (₦${feesDeducted.toLocaleString()} platform fees deducted)`,
+      payoutRequestId: request._id,
+    });
+    // Record platform fee deduction
+    if (feesDeducted > 0) {
+      wallet.transactions.push({
+        type: 'platform_fee',
+        amount: -feesDeducted,
+        description: `Platform fee deducted from payout`,
+        payoutRequestId: request._id,
+      });
+    }
+    await wallet.save();
+
+    res.status(201).json({
+      message: 'Payout request submitted',
+      request,
+      wallet,
+      breakdown: {
+        requestedAmount: amount,
+        payoutAmount,
+        platformFeesDeducted: feesDeducted,
+        remainingPlatformFees: wallet.platformFeesOwed
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  }
+};
+
 export {
   getProfessionals,
   getProfessionalById,
@@ -357,4 +472,6 @@ export {
   acceptOnboardingAgreement,
   submitDeclaration,
   uploadPhoto,
+  getWallet,
+  requestPayout,
 };

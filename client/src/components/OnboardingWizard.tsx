@@ -171,27 +171,17 @@ export function ClientOnboardingWizard() {
       // Submit onboarding
       setIsSubmitting(true);
       try {
-        // Create a legal job post from onboarding data
-        await api.createBookingRequest({
-          lawyerId: '', // Will be matched later
-          service: {
-            name: 'Legal Consultation',
-            duration: 30,
-            price: 0,
-            type: 'video',
-          },
-          date: new Date().toISOString().split('T')[0],
-          timeSlot: '10:00 AM',
-          duration: 30,
-          consultationType: 'video',
-          caseSummary: data.legalNeed,
+        // Create a lead/enquiry from onboarding data
+        await api.createLead({
+          lawyerId: '', // Will be matched later - empty for general enquiry
+          enquiryMessage: data.legalNeed,
           clientName: `${user?.firstName || ''} ${user?.lastName || ''}`,
           clientEmail: user?.email || '',
         });
-        toast.success('Your legal job has been posted! Lawyers will respond shortly.');
+        toast.success('Your legal enquiry has been posted! Lawyers will respond shortly.');
         router.push('/dashboard/client?section=enquiries');
       } catch (error: any) {
-        toast.error(error.message || 'Failed to post legal job');
+        toast.error(error.message || 'Failed to post legal enquiry');
       } finally {
         setIsSubmitting(false);
       }
@@ -563,8 +553,9 @@ export function LawyerOnboardingWizard() {
         });
 
         // Submit verification
-        const categoryDoc = await api.getProfessionals({ category: 'legal' });
-        const legalCategoryKey = categoryDoc.professionals?.[0]?.category?.key || 'legal';
+        const categoryDoc = await api.getProfessionalCategories();
+        const legalCategory = categoryDoc.categories?.find((c: any) => c.key === 'legal');
+        const legalCategoryKey = legalCategory?.key || 'legal';
 
         if (legalCategoryKey) {
           await api.submitProfessionalVerification({

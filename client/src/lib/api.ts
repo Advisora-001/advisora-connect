@@ -270,7 +270,7 @@ class ApiClient {
   }
 
   // ============================================
-  // Professionals (Lawyers only)
+  // Professionals
   // ============================================
 
   getProfessionals(params?: Record<string, string>) {
@@ -283,11 +283,7 @@ class ApiClient {
     return this.request<{
       count: number;
       professionals?: LawyerListItem[];
-      lawyers?: LawyerListItem[];
-    }>(`/lawyers${query ? `?${query}` : ''}`).then(({ count, professionals, lawyers }) => ({
-      count,
-      professionals: professionals || lawyers || [],
-    }));
+    }>(`/professionals${query ? `?${query}` : ''}`);
   }
 
   // Legacy alias for backward compatibility

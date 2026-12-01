@@ -166,14 +166,14 @@ function ProfessionalsContent() {
           <p className="text-[#EF4444] font-semibold">Failed to load professionals</p>
           <p className="text-[#94A3B8] mt-1 text-sm">Please try again later.</p>
         </div>
-      ) : data?.professionals.length === 0 ? (
+      ) : !data?.professionals || data.professionals.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-xl border border-[#E5EAF0]">
           <p className="text-lg text-[#667085]">No professionals found matching your criteria.</p>
           <p className="text-[#94A3B8] mt-1 text-sm">Try adjusting your filters.</p>
         </div>
       ) : (
         <>
-          <p className="text-sm text-[#667085] mb-4">{data?.professionals.length} professional{data?.professionals.length !== 1 ? "s" : ""} found</p>
+          <p className="text-sm text-[#667085] mb-4">{data?.professionals?.length ?? 0} professional{data?.professionals?.length !== 1 ? "s" : ""} found</p>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {data?.professionals.map((professional: any) => (
               <div
