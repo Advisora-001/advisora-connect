@@ -681,10 +681,13 @@ export const NotificationSchema = z.object({
   userId: ObjectIdSchema,
   title: z.string(),
   message: z.string(),
-  type: z.enum(['info', 'success', 'warning', 'error']),
-  read: z.boolean(),
+  type: z.string(), // Notification types are extensible
   actionUrl: z.string().optional(),
+  read: z.boolean(),
+  readAt: ISODateStringSchema.optional(),
+  metadata: z.record(z.unknown()).optional(),
   createdAt: ISODateStringSchema,
+  updatedAt: ISODateStringSchema,
 });
 
 export type Notification = z.infer<typeof NotificationSchema>;
@@ -692,9 +695,74 @@ export type Notification = z.infer<typeof NotificationSchema>;
 export const NotificationsResponseSchema = z.object({
   notifications: z.array(NotificationSchema),
   unreadCount: z.number().int().nonnegative(),
+  pagination: z.object({
+    page: z.number().int().positive(),
+    limit: z.number().int().positive(),
+    total: z.number().int().nonnegative(),
+    pages: z.number().int().nonnegative(),
+    hasMore: z.boolean(),
+  }),
 });
 
 export type NotificationsResponse = z.infer<typeof NotificationsResponseSchema>;
+
+// Notification types for reference (not exhaustive)
+export type NotificationType =
+  | 'lead_created'
+  | 'lead_accepted'
+  | 'lead_declined'
+  | 'payment_received'
+  | 'appointment_cancelled'
+  | 'verification_update'
+  | 'enquiry_response'
+  | 'new_proposal'
+  | 'proposal_accepted'
+  | 'proposal_declined'
+  | 'proposal_withdrawn'
+  | 'job_closed'
+  | 'subscription_created'
+  | 'subscription_cancelled'
+  | 'subscription_renewed'
+  | 'payout_requested'
+  | 'payout_processed'
+  | 'payout_rejected'
+  | 'engagement_created'
+  | 'engagement_updated'
+  | 'engagement_completed'
+  | 'engagement_renewed'
+  | 'engagement_expiring'
+  | 'engagement_status_changed'
+  | 'engagement_renewal_confirmed'
+  | 'engagement_renewal_declined'
+  | 'engagement_expired'
+  | 'appointment_expired'
+  | 'fractional_requested'
+  | 'fractional_request'
+  | 'fractional_proposal_received'
+  | 'fractional_proposal'
+  | 'fractional_proposal_accepted'
+  | 'fractional_proposal_rejected'
+  | 'fractional_accepted'
+  | 'fractional_rejected'
+  | 'fractional_activated'
+  | 'fractional_engagement_created'
+  | 'fractional_proposal_expired'
+  | 'probono_application_submitted'
+  | 'probono_application_approved'
+  | 'probono_application_rejected'
+  | 'probono_volunteer_registered'
+  | 'probono_status_update'
+  | 'pro_bono_application'
+  | 'pro_bono_status_update'
+  | 'volunteer_registration'
+  | 'volunteer_status_update'
+  | 'review_received'
+  | 'system_announcement'
+  | 'lead_unlocked'
+  | 'subscription_activated'
+  | 'subscription_payment_failed'
+  | 'featured_activated'
+  | 'card_expiring';
 
 // ============================================
 // Admin Types

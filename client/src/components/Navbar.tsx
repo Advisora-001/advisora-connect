@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
-import api from '@/lib/api';
+import { useNotifications, useMarkNotificationsRead } from '@/hooks/useNotifications';
 import { GlobalSearch, useGlobalSearch } from '@/components/GlobalSearch';
 
 export default function Navbar() {
@@ -12,18 +12,14 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { isOpen: searchOpen, open: openSearch, close: closeSearch } = useGlobalSearch();
 
-  useEffect(() => {
-    if (!user) return;
-    api.getNotifications().then(data => {
-      setNotifications(data.notifications);
-      setUnreadCount(data.unreadCount);
-    }).catch(() => {});
-  }, [user]);
+  const { data: notificationsData, refetch: refetchNotifications } = useNotifications({ limit: 10 });
+  const notifications = notificationsData?.notifications || [];
+  const unreadCount = notificationsData?.unreadCount || 0;
+
+  const { mutate: markAsRead } = useMarkNotificationsRead();
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -107,14 +103,14 @@ export default function Navbar() {
                       <div className="p-4 border-b border-[#E5EAF0] flex justify-between items-center">
                         <p className="font-semibold text-[#1B2A4A] text-sm">Notifications</p>
                         {notifications.length > 0 && (
-                          <button onClick={async () => { await api.markNotificationsRead(); setUnreadCount(0); }}
+                          <button onClick={(e) => { e.stopPropagation(); markAsRead(); refetchNotifications(); }}
                             className="text-xs text-[#00A6A6] hover:underline font-medium">Mark all read</button>
                         )}
                       </div>
                       {notifications.length === 0 ? (
                         <div className="p-6 text-center text-[#667085] text-sm">No notifications yet</div>
                       ) : (
-                        notifications.slice(0, 10).map((n: any) => (
+                        notifications.map((n: any) => (
                           <div key={n._id} className={`px-4 py-3 border-b border-[#F0F2F5] hover:bg-[#F5F7FA] cursor-pointer ${!n.read ? 'bg-[#EFF6FF]' : ''}`}>
                             <p className="text-sm font-medium text-[#1B2A4A]">{n.title}</p>
                             <p className="text-xs text-[#667085] mt-0.5">{n.message}</p>
@@ -247,7 +243,7 @@ export default function Navbar() {
                       </div>
                     ))}
                     {notifications.length > 0 && (
-                      <button onClick={() => api.markNotificationsRead().then(() => setUnreadCount(0)).catch(() => {})}
+                      <button onClick={(e) => { e.stopPropagation(); markAsRead(); refetchNotifications(); }}
                         className="block w-full text-left px-4 py-2.5 text-xs text-[#00A6A6] font-medium hover:underline">
                         Mark all as read
                       </button>

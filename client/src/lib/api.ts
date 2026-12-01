@@ -1302,24 +1302,47 @@ class ApiClient {
   // Notifications
   // ============================================
 
-  getNotifications() {
+  getNotifications(params?: { page?: number; limit?: number; unreadOnly?: boolean }) {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.set('page', params.page.toString());
+    if (params?.limit) queryParams.set('limit', params.limit.toString());
+    if (params?.unreadOnly) queryParams.set('unreadOnly', 'true');
+    const query = queryParams.toString();
     return this.request<{
       notifications: Array<{
         _id: string;
         userId: string;
         title: string;
         message: string;
-        type: 'info' | 'success' | 'warning' | 'error';
+        type: string;
         read: boolean;
+        readAt?: string;
         actionUrl?: string;
+        metadata?: Record<string, unknown>;
         createdAt: string;
+        updatedAt: string;
       }>;
       unreadCount: number;
-    }>('/notifications');
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        pages: number;
+        hasMore: boolean;
+      };
+    }>(`/notifications${query ? `?${query}` : ''}`);
   }
 
   markNotificationsRead(ids?: string[]) {
-    return this.request<{ message: string }>('/notifications/mark-read', { method: 'PUT', body: { ids } });
+    return this.request<{ message: string; modifiedCount?: number }>('/notifications/mark-read', { method: 'PUT', body: { ids } });
+  }
+
+  deleteNotification(id: string) {
+    return this.request<{ message: string }>(`/notifications/${id}`, { method: 'DELETE' });
+  }
+
+  clearReadNotifications() {
+    return this.request<{ message: string; deletedCount?: number }>('/notifications/clear-read', { method: 'DELETE' });
   }
 
   // ============================================

@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import type { Notification } from '@/types/api';
+import type { Notification, NotificationsResponse } from '@/types/api';
 
 // ============================================
 // Query Keys
@@ -10,19 +10,33 @@ import type { Notification } from '@/types/api';
 
 export const notificationKeys = {
   all: ['notifications'] as const,
-  list: () => [...notificationKeys.all, 'list'] as const,
+  list: (params?: { page?: number; limit?: number; unreadOnly?: boolean }) =>
+    [...notificationKeys.all, 'list', params] as const,
+  infinite: () => [...notificationKeys.all, 'infinite'] as const,
 };
 
 // ============================================
 // Queries
 // ============================================
 
-export function useNotifications() {
+export function useNotifications(params?: { page?: number; limit?: number; unreadOnly?: boolean }) {
   return useQuery({
-    queryKey: notificationKeys.list(),
-    queryFn: () => api.getNotifications(),
+    queryKey: notificationKeys.list(params),
+    queryFn: () => api.getNotifications(params),
     refetchInterval: 30000, // Poll every 30 seconds
     staleTime: 10000, // 10 seconds
+  });
+}
+
+// Infinite scroll version
+export function useInfiniteNotifications(limit = 20) {
+  return useInfiniteQuery<NotificationsResponse, Error>({
+    queryKey: notificationKeys.infinite(),
+    queryFn: ({ pageParam }) => api.getNotifications({ page: (pageParam as number) || 1, limit }),
+    getNextPageParam: (lastPage) => (lastPage.pagination.hasMore ? lastPage.pagination.page + 1 : undefined),
+    initialPageParam: 1,
+    refetchInterval: 30000,
+    staleTime: 10000,
   });
 }
 
@@ -36,7 +50,29 @@ export function useMarkNotificationsRead() {
   return useMutation({
     mutationFn: (ids?: string[]) => api.markNotificationsRead(ids),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.list() });
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+  });
+}
+
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => api.deleteNotification(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+  });
+}
+
+export function useClearReadNotifications() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => api.clearReadNotifications(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     },
   });
 }
