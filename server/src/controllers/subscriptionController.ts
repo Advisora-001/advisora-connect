@@ -5,6 +5,7 @@ import ProfessionalProfile from '../models/ProfessionalProfile';
 import Subscription from '../models/Subscription';
 import Plan from '../models/Plan';
 import Lead from '../models/Lead';
+import PaymentRecord from '../models/PaymentRecord';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
 
@@ -255,6 +256,18 @@ export const verifySubscription = async (req: Request, res: Response) => {
         },
       },
     );
+
+    // Create payment record for subscription
+    await PaymentRecord.create({
+      userId,
+      type: 'subscription',
+      amount: subscription.amount,
+      platformFee: 0,
+      lawyerAmount: subscription.amount,
+      paystackRef: reference,
+      status: 'completed',
+      metadata: { planKey, billingInterval },
+    });
 
     // Create notification
     try {

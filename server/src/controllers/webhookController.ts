@@ -1,14 +1,19 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import Subscription from '../models/Subscription';
 import ProfessionalProfile from '../models/ProfessionalProfile';
 import Lead from '../models/Lead';
 import Plan from '../models/Plan';
 import FractionalProposal from '../models/FractionalProposal';
 import Engagement from '../models/Engagement';
+import PaymentRecord from '../models/PaymentRecord';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
 import { handleFractionalSubscriptionPayment } from './fractionalController';
 // import { createEngagementFromProposal } from './engagementController';
+
+const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
+const FEATURED_LISTING_FEE = Number(process.env.FEATURED_LISTING_FEE) || 20000;
 
 interface PaystackWebhookEvent {
   event: string;
@@ -119,27 +124,50 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
   }
 
   // Lead unlock payment
-  if (type === 'lead' && leadId) {
-    await Lead.findByIdAndUpdate(leadId, {
-      paymentStatus: 'paid',
-      status: 'paid',
-      paymentRef: reference,
-      unlockedAt: new Date(),
-    });
+  if (type === 'lead_unlock' && leadId) {
+    const lead = await Lead.findById(leadId);
+    if (lead && lead.paymentStatus !== 'paid') {
+      lead.paymentStatus = 'paid';
+      lead.paymentRef = reference;
+      lead.unlockedAt = new Date();
+      lead.unlockedBy = new mongoose.Types.ObjectId(metadata.lawyerId as string);
+      await lead.save();
 
-    // Notify lawyer
-    try {
-      const lead = await Lead.findById(leadId).populate('lawyerId');
-      if (lead && (lead as any).lawyerId) {
+      await PaymentRecord.create({
+        userId: metadata.lawyerId,
+        type: 'lead_fee',
+        amount: LEAD_FEE_AMOUNT,
+        platformFee: LEAD_FEE_AMOUNT,
+        lawyerAmount: 0,
+        paystackRef: reference,
+        status: 'completed',
+        metadata: { leadId },
+      });
+
+      // Notify lawyer
+      try {
+        if (lead.lawyerId) {
+          await createNotification(
+            lead.lawyerId.toString(),
+            'lead_unlocked',
+            'Lead Unlocked',
+            `A lead has been unlocked and paid for`,
+            `/dashboard/professional?section=enquiries`
+          );
+        }
+      } catch {}
+
+      // Notify client
+      try {
         await createNotification(
-          (lead as any).lawyerId.toString(),
+          lead.clientId.toString(),
           'lead_unlocked',
-          'Lead Unlocked',
-          `A lead has been unlocked and paid for`,
-          `/dashboard/professional?section=enquiries`
+          'Lawyer Unlocked Your Enquiry',
+          'A lawyer has unlocked your enquiry and can now view your details',
+          '/dashboard/client'
         );
-      }
-    } catch {}
+      } catch {}
+    }
     return;
   }
 
@@ -161,6 +189,17 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
       }
     );
 
+    await PaymentRecord.create({
+      userId: metadata.userId as string,
+      type: 'featured_listing',
+      amount: FEATURED_LISTING_FEE,
+      platformFee: FEATURED_LISTING_FEE,
+      lawyerAmount: 0,
+      paystackRef: reference,
+      status: 'completed',
+      metadata: { professionalId: metadata.professionalId, startDate, endDate },
+    });
+
     await createNotification(
       metadata.userId as string,
       'featured_activated',
@@ -180,6 +219,21 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
   // Fractional GC subscription payment
   if (type === 'fractional_subscription' && metadata?.proposalId) {
     await handleFractionalSubscriptionPayment(reference);
+
+    // Also create payment record
+    const proposal = await FractionalProposal.findById(metadata.proposalId);
+    if (proposal) {
+      await PaymentRecord.create({
+        userId: proposal.clientId.toString(),
+        type: 'engagement',
+        amount: proposal.monthlyRetainer,
+        platformFee: 0,
+        lawyerAmount: proposal.monthlyRetainer,
+        paystackRef: reference,
+        status: 'completed',
+        metadata: { proposalId: metadata.proposalId, engagementType: 'fractional' },
+      });
+    }
     return;
   }
 }
@@ -235,6 +289,18 @@ async function handleSubscriptionCreate(event: PaystackWebhookEvent) {
     },
     { upsert: true, new: true }
   );
+
+  // Create payment record for subscription
+  await PaymentRecord.create({
+    userId,
+    type: 'subscription',
+    amount: amount / 100,
+    platformFee: 0, // Subscription is paid to platform, not a fee
+    lawyerAmount: amount / 100,
+    paystackRef: reference,
+    status: 'completed',
+    metadata: { planKey, subscriptionCode: subscriptionData?.subscription_code },
+  });
 
   // Update professional profile
   await ProfessionalProfile.findOneAndUpdate(
@@ -300,23 +366,37 @@ async function handleSubscriptionChargeSuccess(event: PaystackWebhookEvent) {
     }
   );
 
+  // Fetch subscription to get userId for payment record
+  const sub = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
+
+  // Create payment record for subscription renewal
+  await PaymentRecord.create({
+    userId: sub?.userId?.toString() || '',
+    type: 'subscription',
+    amount: (data.amount ?? 0) / 100,
+    platformFee: 0,
+    lawyerAmount: (data.amount ?? 0) / 100,
+    paystackRef: data.reference,
+    status: 'completed',
+    metadata: { subscriptionCode, renewal: true },
+  });
+
   // Update professional profile end date
-  const subscription = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
-  if (subscription) {
+  if (sub) {
     await ProfessionalProfile.findOneAndUpdate(
-      { userId: subscription.userId },
+      { userId: sub.userId },
       { $set: { 'subscription.endDate': new Date(nextPaymentDate) } }
     );
-  }
 
-  // Notify user
-  await createNotification(
-    subscription?.userId?.toString() || '',
-    'subscription_renewed',
-    'Subscription Renewed',
-    'Your subscription has been renewed successfully',
-    '/dashboard/professional'
-  );
+    // Notify user
+    await createNotification(
+      sub.userId?.toString() || '',
+      'subscription_renewed',
+      'Subscription Renewed',
+      'Your subscription has been renewed successfully',
+      '/dashboard/professional'
+    );
+  }
 }
 
 async function handleSubscriptionChargeFailed(event: PaystackWebhookEvent) {

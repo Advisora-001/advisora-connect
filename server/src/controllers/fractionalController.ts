@@ -6,6 +6,7 @@ import FractionalProposal from '../models/FractionalProposal';
 import User from '../models/User';
 import Subscription from '../models/Subscription';
 import Plan from '../models/Plan';
+import PaymentRecord from '../models/PaymentRecord';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
 import { sendFractionalRequestEmail, sendProposalEmail, sendProposalViewedEmail, sendProposalAcceptedEmail, sendProposalRejectedEmail, sendProposalExpiredEmail, sendEngagementActivatedEmail } from '../services/email';
