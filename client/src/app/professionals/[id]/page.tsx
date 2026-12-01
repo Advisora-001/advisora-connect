@@ -88,6 +88,8 @@ function ProfessionalDetailContent() {
               <div className="w-24 h-24 rounded-full overflow-hidden bg-[#1B2A4A] flex items-center justify-center text-white text-3xl font-bold flex-shrink-0">
                 {professional.photo ? (
                   <img src={professional.photo} alt={professional.userId?.firstName} className="w-full h-full object-cover" />
+                ) : professional.userId?.avatar ? (
+                  <img src={professional.userId.avatar} alt={professional.userId?.firstName} className="w-full h-full object-cover" />
                 ) : (
                   <span>{professional.userId?.firstName?.[0]}{professional.userId?.lastName?.[0]}</span>
                 )}

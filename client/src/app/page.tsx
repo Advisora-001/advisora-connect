@@ -148,6 +148,8 @@ export default function HomePage() {
                       <div className="w-14 h-14 rounded-full overflow-hidden bg-[#1B2A4A] flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
                         {professional.photo ? (
                           <img src={professional.photo} alt={professional.userId?.firstName} className="w-full h-full object-cover" />
+                        ) : professional.userId?.avatar ? (
+                          <img src={professional.userId.avatar} alt={professional.userId?.firstName} className="w-full h-full object-cover" />
                         ) : (
                           <span>{professional.userId?.firstName?.[0]}{professional.userId?.lastName?.[0]}</span>
                         )}

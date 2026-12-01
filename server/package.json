@@ -9,7 +9,8 @@
     "start": "node dist/index.js",
     "seed": "ts-node src/seed.ts",
     "seed:legal": "ts-node src/seedLegalDocuments.ts",
-    "seed:plans": "ts-node src/seedPlans.ts"
+    "seed:plans": "ts-node src/seedPlans.ts",
+    "seed:categories": "ts-node src/seedCategories.ts"
   },
   "keywords": [],
   "author": "",
