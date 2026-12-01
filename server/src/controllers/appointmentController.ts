@@ -33,9 +33,9 @@ const getMyAppointments = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// @desc    Get lawyer's appointments
-// @route   GET /api/appointments/lawyer-appointments
-const getLawyerAppointments = async (req: AuthRequest, res: Response) => {
+// @desc    Get professional's appointments (alias for lawyer-appointments)
+// @route   GET /api/appointments/professional-appointments
+const getProfessionalAppointments = async (req: AuthRequest, res: Response) => {
   try {
     const profile = await (await import('../models/LawyerProfile')).default.findOne({ userId: req.user?._id });
     if (!profile) {
@@ -247,4 +247,7 @@ const completeAppointment = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export { getMyAppointments, getLawyerAppointments, cancelAppointment, generateMeetingLink, setMeetingLink, completeAppointment };
+// Keep getLawyerAppointments as alias for backward compatibility
+const getLawyerAppointments = getProfessionalAppointments;
+
+export { getMyAppointments, getLawyerAppointments, getProfessionalAppointments, cancelAppointment, generateMeetingLink, setMeetingLink, completeAppointment };
