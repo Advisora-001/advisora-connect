@@ -9,7 +9,10 @@
     "build": "cd client && npm run build",
     "install:all": "npm install && cd client && npm install && cd ../server && npm install",
     "seed:legal": "cd server && ts-node src/seedLegalDocuments.ts",
-    "seed:plans": "cd server && ts-node src/seedPlans.ts"
+    "seed:plans": "cd server && ts-node src/seedPlans.ts",
+    "seed:categories": "cd server && ts-node src/seedCategories.ts",
+    "seed:professionals": "cd server && ts-node src/seedProfessionals.ts",
+    "seed:all": "npm run seed:categories && npm run seed:plans && npm run seed:professionals"
   },
   "devDependencies": {
     "@next/swc-win32-x64-msvc": "^16.2.10",
