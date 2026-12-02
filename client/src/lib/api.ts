@@ -856,7 +856,30 @@ class ApiClient {
 
   // Legacy alias
   getLawyerProfile(id: string) {
-    return this.getProfessionalProfile(id);
+    return this.request<{
+      _id: string;
+      userId: { firstName: string; lastName: string; email: string; avatar?: string };
+      photo?: string;
+      specialization?: string;
+      bio?: string;
+      officeAddress?: string;
+      city: string;
+      state: string;
+      languages: string[];
+      yearsOfExperience?: number;
+      verificationStatus: 'pending' | 'verified' | 'rejected';
+      verificationBadge: boolean;
+      rating: number;
+      reviewCount: number;
+      consultationFee?: number;
+      isAvailable: boolean;
+      availableDays: string[];
+      availableHours?: string;
+      availableFrom?: string;
+      availableTo?: string;
+      subscription?: { plan: string; status: string; startDate?: string; endDate?: string };
+      category?: { key: string; label: string };
+    }>(`/api/lawyers/${id}`);
   }
 
   getAdminUsers() {

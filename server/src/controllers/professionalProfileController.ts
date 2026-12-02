@@ -8,13 +8,14 @@ import PayoutRequest from '../models/PayoutRequest';
 import { AuthRequest } from '../middleware/auth';
 import { canAddService, getEffectivePlan, getPlanEntitlements } from '../utils/entitlements';
 
-// @desc    Get public professional profiles by category
+// @desc    Get public professional profiles (canonical) with LawyerProfile fallback
 // @route   GET /api/professionals
 const getProfessionals = async (req: Request, res: Response) => {
   try {
-    const { category, specialization, city, state, isAvailable } = req.query;
+    const { category, specialization, city, state, isAvailable, firmType } = req.query;
 
-    const query: any = { verificationStatus: 'verified' };
+    // Step 1: Try ProfessionalProfile (new canonical model)
+    const profileQuery: any = { verificationStatus: 'verified' };
 
     if (typeof category === 'string' && category.trim()) {
       const categoryKey = category.trim().toLowerCase();
@@ -22,34 +23,112 @@ const getProfessionals = async (req: Request, res: Response) => {
         ? await ProfessionalCategory.findById(categoryKey).select('_id')
         : await ProfessionalCategory.findOne({ key: categoryKey, isActive: true }).select('_id');
 
-      if (!categoryDoc) {
-        return res.json({ count: 0, professionals: [] });
+      if (categoryDoc) {
+        profileQuery.category = categoryDoc._id;
       }
-
-      query.category = categoryDoc._id;
+      // If no categoryDoc found, fall through to LawyerProfile below
     }
 
     const practiceArea = req.query.practiceArea;
     const location = req.query.location;
-    if (specialization || practiceArea) query.specialization = specialization || practiceArea;
-    if (city || location) query.city = { $regex: (city || location) as string, $options: 'i' };
-    if (state) query.state = state;
-    if (isAvailable === 'true') query.isAvailable = true;
+    if (specialization || practiceArea) profileQuery.specialization = specialization || practiceArea;
+    if (city || location) profileQuery.city = { $regex: (city || location) as string, $options: 'i' };
+    if (state) profileQuery.state = state as string;
+    if (isAvailable === 'true') profileQuery.isAvailable = true;
 
-    const candidates = await ProfessionalProfile.find(query)
+    const professionalProfiles = await ProfessionalProfile.find(profileQuery)
       .populate('userId', 'firstName lastName email avatar phone')
       .populate('category', 'key label')
-      .sort({ 'featuredListing.isActive': -1, rating: -1 }) // Featured first
+      .sort({ 'featuredListing.isActive': -1, rating: -1 })
       .limit(100);
-    const visible = await Promise.all(candidates.map(async (profile) => {
-      const ownerId = (profile.userId as any)?._id?.toString();
-      if (!ownerId) return false;
-      const { plan } = await getEffectivePlan(ownerId);
-      return getPlanEntitlements(plan).listing && getPlanEntitlements(plan).searchVisibility;
-    }));
-    const professionals = candidates.filter((_profile, index) => visible[index]).slice(0, 50);
 
-    res.json({ count: professionals.length, professionals });
+    // Step 2: If no ProfessionalProfiles found, fall back to LawyerProfile
+    let lawyerProfiles: any[] = [];
+    if (professionalProfiles.length === 0) {
+      const lawyerQuery: any = { verificationStatus: 'verified' };
+
+      if (specialization || practiceArea) {
+        lawyerQuery.practiceAreas = { $in: [practiceArea || specialization || ''] as any };
+      }
+      if (city) lawyerQuery.city = { $regex: city as string, $options: 'i' };
+      if (state) lawyerQuery.state = state as string;
+      if (isAvailable === 'true') lawyerQuery.isAvailable = true;
+      if (firmType === 'solo') lawyerQuery.firm = { $exists: false };
+      else if (firmType === 'firm') lawyerQuery.firm = { $exists: true };
+
+      lawyerProfiles = await LawyerProfile.find(lawyerQuery)
+        .populate('userId', 'firstName lastName email avatar phone')
+        .sort({ 'featuredListing.isActive': -1, rating: -1 })
+        .limit(100);
+    }
+
+    // Step 3: Transform ProfessionalProfiles to consistent format
+    const transformedPros = professionalProfiles.map((p: any) => {
+      const categoryData = p.categoryData || {};
+      return {
+        _id: p._id,
+        userId: p.userId,
+        photo: p.photo || '',
+        specialization: p.specialization || '',
+        practiceAreas: categoryData.practiceAreas || (p.specialization ? [p.specialization] : []),
+        bio: p.bio || '',
+        officeAddress: p.officeAddress || '',
+        city: p.city || '',
+        state: p.state || '',
+        languages: p.languages || [],
+        yearsOfExperience: p.yearsOfExperience || 0,
+        verificationStatus: p.verificationStatus,
+        verificationBadge: p.verificationBadge,
+        rating: p.rating || 0,
+        reviewCount: p.reviewCount || 0,
+        consultationFee: categoryData.consultationFee || 0,
+        isAvailable: p.isAvailable,
+        availableDays: p.availableDays || [],
+        availableHours: p.availableHours || '9:00 AM - 5:00 PM',
+        availableFrom: p.availableFrom || '9:00 AM',
+        availableTo: p.availableTo || '5:00 PM',
+        subscription: p.subscription,
+        category: p.category ? { key: p.category.key, label: p.category.label } : undefined,
+        source: 'professional',
+      };
+    });
+
+    // Step 4: Transform LawyerProfiles to same format
+    const transformedLawyers = lawyerProfiles.map((l: any) => {
+      const obj = l.toObject ? l.toObject() : l;
+      return {
+        ...obj,
+        source: 'legacy',
+        practiceAreas: obj.practiceAreas || [],
+        consultationFee: obj.consultationFee || 0,
+      };
+    });
+
+    // Step 5: Merge and deduplicate by userId
+    const seen = new Set();
+    const merged = [...transformedPros, ...transformedLawyers].filter((l: any) => {
+      const uid = l.userId?._id?.toString() || l.userId?.toString();
+      if (seen.has(uid)) return false;
+      seen.add(uid);
+      return true;
+    });
+
+    // Step 6: Sort: Professional profiles first (featured), then by rating
+    merged.sort((a: any, b: any) => {
+      // Professional profiles get priority over legacy lawyers
+      const aIsPro = a.source === 'professional';
+      const bIsPro = b.source === 'professional';
+      if (aIsPro && !bIsPro) return -1;
+      if (!aIsPro && bIsPro) return 1;
+
+      // Both professional or both legacy: featured first, then rating
+      const aFeatured = a.featuredListing?.isActive ? 1 : 0;
+      const bFeatured = b.featuredListing?.isActive ? 1 : 0;
+      if (bFeatured !== aFeatured) return bFeatured - aFeatured;
+      return (b.rating || 0) - (a.rating || 0);
+    });
+
+    res.json({ count: merged.length, professionals: merged });
   } catch (error: any) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -64,20 +143,44 @@ const getProfessionalById = async (req: Request, res: Response) => {
       .populate('category', 'key label specializations registrationFields');
 
     if (professional) {
-      return res.json(professional);
+      const categoryData = professional.categoryData || {};
+      return res.json({
+        _id: professional._id,
+        userId: professional.userId,
+        photo: professional.photo || '',
+        specialization: professional.specialization || '',
+        practiceAreas: categoryData.practiceAreas || (professional.specialization ? [professional.specialization] : []),
+        bio: professional.bio || '',
+        officeAddress: professional.officeAddress || '',
+        city: professional.city || '',
+        state: professional.state || '',
+        languages: professional.languages || [],
+        yearsOfExperience: professional.yearsOfExperience || 0,
+        verificationStatus: professional.verificationStatus,
+        verificationBadge: professional.verificationBadge || false,
+        rating: professional.rating || 0,
+        reviewCount: professional.reviewCount || 0,
+        consultationFee: categoryData.consultationFee || 0,
+        isAvailable: professional.isAvailable ?? true,
+        availableDays: professional.availableDays || [],
+        availableHours: professional.availableHours || '9:00 AM - 5:00 PM',
+        availableFrom: professional.availableFrom || '9:00 AM',
+        availableTo: professional.availableTo || '5:00 PM',
+        subscription: professional.subscription,
+        categoryData: professional.categoryData,
+        category: professional.category ? { key: professional.category.key, label: professional.category.label } : undefined,
+        source: 'professional',
+        featuredListing: { isActive: false },
+      });
     }
 
-    const lawyer = await LawyerProfile.findOne({
-      _id: req.params.id,
-      verificationStatus: 'verified',
-    }).populate('userId', 'firstName lastName email avatar');
+    // Fall back to legacy LawyerProfile
+    const lawyer = await LawyerProfile.findById(req.params.id)
+      .populate('userId', 'firstName lastName email avatar');
 
     if (!lawyer) {
       return res.status(404).json({ message: 'Professional not found' });
     }
-
-    const category = await ProfessionalCategory.findOne({ key: 'legal', isActive: true })
-      .select('key label');
 
     res.json({
       _id: lawyer._id,
@@ -107,7 +210,9 @@ const getProfessionalById = async (req: Request, res: Response) => {
         stateOfCall: lawyer.stateOfCall || '',
         yearOfCall: lawyer.yearOfCall || 0,
       },
-      category: category ? { key: category.key, label: category.label } : undefined,
+      category: undefined,
+      source: 'legacy',
+      featuredListing: { isActive: false },
     });
   } catch (error: any) {
     res.status(500).json({ message: 'Server error', error: error.message });

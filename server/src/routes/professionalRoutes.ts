@@ -2,23 +2,20 @@ import { Router } from 'express';
 import {
   getProfessionals,
   getProfessionalById,
-  updateProfile,
-  submitVerification,
-  uploadVerificationDocs,
-  acceptOnboardingAgreement,
-  submitDeclaration,
-  uploadPhoto,
-  getWallet,
-  requestPayout,
 } from '../controllers/professionalProfileController';
+import { getLawyers, getLawyerById } from '../controllers/lawyerController';
 import { getFeaturedStatus, initializeFeaturedPurchase, verifyFeaturedPurchase } from '../controllers/featuredListingController';
 import { protect, authorize } from '../middleware/auth';
 
 const router = Router();
 
-// Public routes
+// Public routes — professionals page now uses lawyer profiles as fallback
 router.get('/', getProfessionals);
 router.get('/:id', getProfessionalById);
+
+// Lawyer routes (for comparison / fallback)
+router.get('/lawyers', getLawyers);
+router.get('/lawyers/:id', protect, getLawyerById);
 
 // Featured listing status (matches client expectation)
 router.get('/:id/featured-status', getFeaturedStatus);
