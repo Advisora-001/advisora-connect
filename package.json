@@ -12,6 +12,7 @@
     "seed:plans": "cd server && ts-node src/seedPlans.ts",
     "seed:categories": "cd server && ts-node src/seedCategories.ts",
     "seed:professionals": "cd server && ts-node src/seedProfessionals.ts",
+    "migrate:lawyers": "cd server && ts-node src/migrateLawyers.ts",
     "seed:all": "npm run seed:categories && npm run seed:plans && npm run seed:professionals"
   },
   "devDependencies": {
