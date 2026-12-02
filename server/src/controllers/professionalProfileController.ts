@@ -87,8 +87,8 @@ const getProfessionals = async (req: Request, res: Response) => {
         availableHours: p.availableHours || '9:00 AM - 5:00 PM',
         availableFrom: p.availableFrom || '9:00 AM',
         availableTo: p.availableTo || '5:00 PM',
-        subscription: p.subscription,
-        category: p.category ? { key: p.category.key, label: p.category.label } : undefined,
+        subscription: p.subscription || undefined,
+        category: p.category ? { key: (p.category as any).toString(), label: '' } : undefined,
         source: 'professional',
       };
     });
@@ -166,9 +166,9 @@ const getProfessionalById = async (req: Request, res: Response) => {
         availableHours: professional.availableHours || '9:00 AM - 5:00 PM',
         availableFrom: professional.availableFrom || '9:00 AM',
         availableTo: professional.availableTo || '5:00 PM',
-        subscription: professional.subscription,
+        subscription: professional.subscription || undefined,
         categoryData: professional.categoryData,
-        category: professional.category ? { key: professional.category.key, label: professional.category.label } : undefined,
+        category: professional.category ? { key: (professional.category as any).toString(), label: '' } : undefined,
         source: 'professional',
         featuredListing: { isActive: false },
       });
@@ -204,7 +204,7 @@ const getProfessionalById = async (req: Request, res: Response) => {
       availableHours: lawyer.availableHours || '9:00 AM - 5:00 PM',
       availableFrom: lawyer.availableFrom || '9:00 AM',
       availableTo: lawyer.availableTo || '5:00 PM',
-      subscription: lawyer.subscription,
+      subscription: lawyer.subscription || undefined,
       categoryData: {
         barNumber: lawyer.barNumber || '',
         stateOfCall: lawyer.stateOfCall || '',

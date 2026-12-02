@@ -237,7 +237,7 @@ export default function AboutPage() {
               href="/lawyers"
               className="text-white px-10 py-4 rounded-lg hover:bg-white/10 transition-colors font-bold text-lg border-2 border-white/30"
             >
-              Find a Lawyer
+              Find a Professional
             </Link>
           </div>
         </div>

@@ -2,6 +2,14 @@ import { Router } from 'express';
 import {
   getProfessionals,
   getProfessionalById,
+  updateProfile,
+  submitVerification,
+  uploadVerificationDocs,
+  acceptOnboardingAgreement,
+  submitDeclaration,
+  uploadPhoto,
+  getWallet,
+  requestPayout,
 } from '../controllers/professionalProfileController';
 import { getLawyers, getLawyerById } from '../controllers/lawyerController';
 import { getFeaturedStatus, initializeFeaturedPurchase, verifyFeaturedPurchase } from '../controllers/featuredListingController';
