@@ -166,7 +166,7 @@ const getProfessionalById = async (req: Request, res: Response) => {
         availableHours: professional.availableHours || '9:00 AM - 5:00 PM',
         availableFrom: professional.availableFrom || '9:00 AM',
         availableTo: professional.availableTo || '5:00 PM',
-        subscription: professional.subscription || undefined,
+        subscription: (professional as any)?.subscription || undefined,
         categoryData: professional.categoryData,
         category: professional.category ? { key: (professional.category as any).toString(), label: '' } : undefined,
         source: 'professional',
