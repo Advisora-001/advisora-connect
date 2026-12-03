@@ -217,7 +217,7 @@ export default function Navbar() {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden pb-4 space-y-1 animate-fadeIn">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" onClick={() => window.location.href = '/professionals'}>
               <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8 8-4-4m5.618-4.016a3 3 0 114.243 4.243l-1.414 1.414A9.963 9.963 0 0112 2.94a9.963 9.963 0 01-5.05 9.053l.978.838.914-1.43A4.49 4.49 0 004 16.708a4.49 4.49 0 00.53-.282l1.45-1.065a3 3 0 114.228-2.318l-1.066 1.45a9.963 9.963 0 01-5.047-1.4l-.979-.838-.915 1.43a4.5 4.5 0 00.157 1.05l.83 1.11a3 3 0 11-2.972 2.357l-1.414-1.414A3.002 3.002 0 012 7l8-8 8 8z" />
               </svg>
