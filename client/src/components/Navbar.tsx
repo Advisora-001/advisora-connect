@@ -217,18 +217,30 @@ export default function Navbar() {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden pb-4 space-y-1 animate-fadeIn">
-            <Link href="/professionals" className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-              Find Professionals
-            </Link>
-            <Link href="/pro-bono" className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-              Advisora Impact
-            </Link>
-            <Link href="/blog" className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-              Blog
-            </Link>
-            <Link href="/about" className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-              About Us
-            </Link>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              </svg>
+              <span className="text-sm font-medium">Find Professionals</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              </svg>
+              <span className="text-sm font-medium">Advisora Impact</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              </svg>
+              <span className="text-sm font-medium">Blog</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              </svg>
+              <span className="text-sm font-medium">About Us</span>
+            </div>
             {user && (
               <div className="pt-3 mt-3 border-t border-[#E5EAF0]">
                 <div className="flex items-center justify-between px-4 py-2">
@@ -259,27 +271,40 @@ export default function Navbar() {
               </div>
             )}
             {user ? (
-              <>
-                <Link href={dashboardPath} className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-                  Dashboard
-                </Link>
+              <div className="flex flex-col space-y-1">
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+                  </svg>
+                  <span className="text-sm font-medium">Dashboard</span>
+                </div>
                 {(user?.role === 'lawyer' || user?.role === 'professional') && (
-                  <Link href="/subscription/manage" className="block px-4 py-2.5 text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-                    Subscription
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+                    </svg>
+                    <span className="text-sm font-medium">Subscription</span>
+                  </div>
                 )}
-                <button onClick={() => { logout(); setIsMenuOpen(false); }} className="block w-full text-left px-4 py-2.5 text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg text-sm font-medium">
-                  Logout
+                <button onClick={() => { logout(); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg text-sm font-medium">
+                  ← Logout
                 </button>
-              </>
+              </div>
             ) : (
               <div className="space-y-2 pt-2">
-                <Link href="/login" className="block px-4 py-2.5 text-center text-[#475569] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg text-sm font-medium" onClick={() => setIsMenuOpen(false)}>
-                  Login
-                </Link>
-                <Link href="/register" className="block bg-[#1B2A4A] text-white text-center px-5 py-2.5 rounded-lg text-sm font-semibold" onClick={() => setIsMenuOpen(false)}>
-                  Sign Up
-                </Link>
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+                  </svg>
+                  <span className="text-sm font-medium">Login</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <svg className="w-4 h-4 text-[#1B2A4A] shrink-0" fill="#1B2A4A" viewBox="0 0 24 24">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-3m0 0L6 2" />
+                  </svg>
+                  <span className="text-sm font-medium text-[#1B2A4A]">Sign Up</span>
+                </div>
               </div>
             )}
           </div>
