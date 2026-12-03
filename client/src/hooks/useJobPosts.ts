@@ -106,9 +106,6 @@ export function useCreateJobPost() {
       showToast.success('Legal job posted successfully!');
       queryClient.invalidateQueries({ queryKey: jobPostKeys.myJobs() });
     },
-    onError: (error: any) => {
-      showToast.error(error.response?.data?.message || 'Failed to post legal job');
-    },
   });
 }
 

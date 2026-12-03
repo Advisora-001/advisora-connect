@@ -1,10 +1,43 @@
 import { Request, Response } from 'express';
+import { createHash, randomBytes } from 'crypto';
 import { AuthRequest } from '../middleware/auth';
 import ProBonoApplication from '../models/ProBonoApplication';
 import VolunteerLawyer from '../models/VolunteerLawyer';
 import User from '../models/User';
 import { createNotification } from './notificationController';
-import { sendProBonoApplicationEmail, sendVolunteerRegistrationEmail } from '../services/email';
+import {
+  sendProBonoApplicationEmail,
+  sendProBonoApplicationStatusEmail,
+  sendVolunteerRegistrationEmail,
+  sendVolunteerStatusEmail,
+} from '../services/email';
+import { getCloudinaryService } from '../services/cloudinary';
+
+const hashStatusToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+const addPrivateDocumentLinks = (application: any) => {
+  const data = application.toObject();
+  const documents = data.supportingDocuments || [];
+  const cloudinary = documents.some((document: any) => document.publicId)
+    ? getCloudinaryService()
+    : undefined;
+
+  data.supportingDocuments = documents.map((document: any) => ({
+    fileName: document.fileName,
+    fileType: document.fileType,
+    fileSize: document.fileSize,
+    uploadedAt: document.uploadedAt,
+    fileUrl: document.publicId && document.fileFormat && cloudinary
+      ? cloudinary.getPrivateDownloadUrl(
+          document.publicId,
+          document.fileFormat,
+          new Date(Date.now() + 15 * 60 * 1000)
+        )
+      : undefined,
+  }));
+
+  return data;
+};
 
 // ============================================
 // Pro Bono Application (Public)
@@ -13,6 +46,16 @@ import { sendProBonoApplicationEmail, sendVolunteerRegistrationEmail } from '../
 // @desc    Submit pro bono application
 // @route   POST /api/pro-bono/apply
 export const submitProBonoApplication = async (req: Request, res: Response) => {
+  const uploadedDocuments: Array<{
+    fileName: string;
+    publicId: string;
+    fileFormat: string;
+    fileType: string;
+    fileSize: number;
+    uploadedAt: Date;
+  }> = [];
+  let cloudinary: ReturnType<typeof getCloudinaryService> | undefined;
+
   try {
     const {
       firstName,
@@ -34,11 +77,12 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
       urgencyLevel,
       hasExistingLegalProceedings,
       existingProceedingsDetails,
-      supportingDocuments,
       consentToShareInfo,
       consentToContact,
       declarationOfTruth,
     } = req.body;
+    const hasExistingProceedings =
+      hasExistingLegalProceedings === true || hasExistingLegalProceedings === 'true';
 
     // Validate required fields
     const requiredFields = [
@@ -59,22 +103,41 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Invalid email format' });
     }
 
-    // Validate declarations
-    if (!consentToShareInfo || !consentToContact || !declarationOfTruth) {
+    const hasAcceptedDeclarations = [consentToShareInfo, consentToContact, declarationOfTruth]
+      .every((value) => value === true || value === 'true');
+    if (!hasAcceptedDeclarations) {
       return res.status(400).json({ message: 'All declarations must be accepted' });
     }
 
-    // Validate supporting documents (max 10MB each, max 5 files)
-    if (supportingDocuments && supportingDocuments.length > 0) {
-      if (supportingDocuments.length > 5) {
-        return res.status(400).json({ message: 'Maximum 5 supporting documents allowed' });
-      }
-      for (const doc of supportingDocuments) {
-        if (doc.fileSize > 10 * 1024 * 1024) { // 10MB
-          return res.status(400).json({ message: `File ${doc.fileName} exceeds 10MB limit` });
+    const files = (req.files as Express.Multer.File[] | undefined) || [];
+    if (files.length > 0) {
+      cloudinary = getCloudinaryService();
+      const uploadBatchId = randomBytes(12).toString('hex');
+
+      for (const file of files) {
+        const uploaded = await cloudinary.uploadBuffer(file.buffer, {
+          folder: `advisora/pro-bono/${uploadBatchId}`,
+          resource_type: 'raw',
+          type: 'authenticated',
+          access_mode: 'authenticated',
+        });
+
+        if (!uploaded) {
+          throw new Error(`Could not upload supporting document ${file.originalname}`);
         }
+
+        uploadedDocuments.push({
+          fileName: file.originalname,
+          publicId: uploaded.public_id,
+          fileFormat: uploaded.format || file.originalname.split('.').pop()?.toLowerCase() || 'bin',
+          fileType: file.mimetype,
+          fileSize: file.size,
+          uploadedAt: new Date(),
+        });
       }
     }
+
+    const statusToken = randomBytes(32).toString('hex');
 
     // Create application
     const application = await ProBonoApplication.create({
@@ -95,19 +158,28 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
       legalIssueCategory,
       legalIssueDescription,
       urgencyLevel: urgencyLevel || 'medium',
-      hasExistingLegalProceedings: hasExistingLegalProceedings || false,
+      hasExistingLegalProceedings: hasExistingProceedings,
       existingProceedingsDetails,
-      supportingDocuments: supportingDocuments || [],
-      consentToShareInfo,
-      consentToContact,
-      declarationOfTruth,
+      supportingDocuments: uploadedDocuments,
+      statusAccessTokenHash: hashStatusToken(statusToken),
+      consentToShareInfo: consentToShareInfo === true || consentToShareInfo === 'true',
+      consentToContact: consentToContact === true || consentToContact === 'true',
+      declarationOfTruth: declarationOfTruth === true || declarationOfTruth === 'true',
       status: 'submitted',
       submittedAt: new Date(),
     });
 
     // Send confirmation email to applicant
     try {
-      await sendProBonoApplicationEmail(email, firstName, application._id.toString());
+      const emailSent = await sendProBonoApplicationEmail(
+        email,
+        firstName,
+        application._id.toString(),
+        statusToken
+      );
+      if (!emailSent) {
+        console.error('Failed to send pro bono application confirmation email:', email);
+      }
     } catch (emailError) {
       console.error('Failed to send application confirmation email:', emailError);
     }
@@ -121,7 +193,7 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
           'pro_bono_application',
           'New Pro Bono Application',
           `${firstName} ${lastName} submitted a pro bono application for ${legalIssueCategory}`,
-          `/admin/pro-bono/applications/${application._id}`
+          '/admin'
         );
       }
     } catch (notifError) {
@@ -131,8 +203,21 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
     res.status(201).json({
       message: 'Application submitted successfully. Our team will review and contact you within 5 business days.',
       applicationId: application._id,
+      statusToken,
     });
   } catch (error: any) {
+    if (cloudinary && uploadedDocuments.length > 0) {
+      const cleanup = await Promise.allSettled(
+        uploadedDocuments.map((document) =>
+          cloudinary!.deleteUpload(document.publicId, 'raw', 'authenticated')
+        )
+      );
+      cleanup.forEach((result) => {
+        if (result.status === 'rejected' || !result.value) {
+          console.error('Failed to clean up an incomplete pro bono document upload:', result);
+        }
+      });
+    }
     console.error('Submit pro bono application error:', error);
     res.status(500).json({ message: 'Failed to submit application', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
   }
@@ -143,15 +228,18 @@ export const submitProBonoApplication = async (req: Request, res: Response) => {
 export const getProBonoApplication = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const application = await ProBonoApplication.findById(id);
-
-    if (!application) {
+    const token = typeof req.query.token === 'string' ? req.query.token : '';
+    if (!/^[a-f0-9]{24}$/i.test(id) || !/^[a-f0-9]{64}$/i.test(token)) {
       return res.status(404).json({ message: 'Application not found' });
     }
 
-    // If user is authenticated, verify ownership
-    if (req.user && application.email !== req.user.email) {
-      return res.status(403).json({ message: 'Not authorized to view this application' });
+    const application = await ProBonoApplication.findOne({
+      _id: id,
+      statusAccessTokenHash: hashStatusToken(token),
+    }).select('status submittedAt updatedAt');
+
+    if (!application) {
+      return res.status(404).json({ message: 'Application not found' });
     }
 
     res.json({ application });
@@ -268,7 +356,7 @@ export const registerVolunteerLawyer = async (req: Request, res: Response) => {
           'volunteer_registration',
           'New Volunteer Lawyer Registration',
           `${firstName} ${lastName} registered as a volunteer lawyer`,
-          `/admin/pro-bono/volunteers/${volunteer._id}`
+          '/admin'
         );
       }
     } catch (notifError) {
@@ -315,7 +403,7 @@ export const getAdminProBonoApplications = async (req: AuthRequest, res: Respons
     ]);
 
     res.json({
-      applications,
+      applications: applications.map(addPrivateDocumentLinks),
       pagination: {
         page: Number(page),
         limit: Number(limit),
@@ -342,7 +430,7 @@ export const getAdminProBonoApplication = async (req: AuthRequest, res: Response
       return res.status(404).json({ message: 'Application not found' });
     }
 
-    res.json({ application });
+    res.json({ application: addPrivateDocumentLinks(application) });
   } catch (error: any) {
     console.error('Get admin pro bono application error:', error);
     res.status(500).json({ message: 'Failed to fetch application' });
@@ -360,6 +448,7 @@ export const updateProBonoApplication = async (req: AuthRequest, res: Response) 
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
     }
+    const previousStatus = application.status;
 
     const validStatuses = ['under_review', 'more_info_needed', 'approved_consultation', 'approved_limited', 'approved_representation', 'rejected', 'withdrawn'];
     if (status && !validStatuses.includes(status)) {
@@ -379,26 +468,30 @@ export const updateProBonoApplication = async (req: AuthRequest, res: Response) 
 
     await application.save();
 
-    // Notify applicant of status change
-    if (status && ['approved_consultation', 'approved_limited', 'approved_representation', 'rejected', 'more_info_needed'].includes(status)) {
+    // Notify the applicant by email; pro bono applicants do not need a platform account.
+    if (status && status !== previousStatus) {
       try {
         const statusMessages: Record<string, string> = {
+          under_review: 'under review',
+          more_info_needed: 'requires additional information',
           approved_consultation: 'approved for a free initial consultation',
           approved_limited: 'approved for limited-scope legal assistance',
           approved_representation: 'approved for legal representation',
           rejected: 'not approved at this time',
-          more_info_needed: 'requires additional information',
+          withdrawn: 'withdrawn',
         };
 
-        await createNotification(
-          application._id.toString(), // Using application ID as reference - would need userId field for proper notification
-          'pro_bono_status_update',
-          'Pro Bono Application Update',
-          `Your application has been ${statusMessages[status] || 'updated'}`,
-          `/pro-bono/application/${application._id}`
+        const emailSent = await sendProBonoApplicationStatusEmail(
+          application.email,
+          application.firstName,
+          statusMessages[status],
+          application._id.toString()
         );
+        if (!emailSent) {
+          console.error('Failed to send pro bono status update email:', application.email);
+        }
       } catch (notifError) {
-        console.error('Failed to notify applicant:', notifError);
+        console.error('Failed to email applicant about status update:', notifError);
       }
     }
 
@@ -475,6 +568,7 @@ export const updateVolunteerLawyer = async (req: AuthRequest, res: Response) => 
     if (!volunteer) {
       return res.status(404).json({ message: 'Volunteer not found' });
     }
+    const previousStatus = volunteer.status;
 
     const validStatuses = ['approved', 'rejected', 'suspended', 'withdrawn'];
     if (status && !validStatuses.includes(status)) {
@@ -490,25 +584,27 @@ export const updateVolunteerLawyer = async (req: AuthRequest, res: Response) => 
 
     await volunteer.save();
 
-    // Notify volunteer
+    // Volunteer registrations are not linked to platform accounts, so send status by email.
     try {
-      if (status) {
+      if (status && status !== previousStatus) {
         const statusMessages: Record<string, string> = {
           approved: 'approved! You can now receive pro bono referrals',
           rejected: 'not approved at this time',
           suspended: 'suspended',
+          withdrawn: 'withdrawn',
         };
 
-        await createNotification(
-          volunteer._id.toString(),
-          'volunteer_status_update',
-          'Volunteer Registration Update',
-          `Your volunteer registration has been ${statusMessages[status] || 'updated'}`,
-          '/pro-bono/volunteer'
+        const emailSent = await sendVolunteerStatusEmail(
+          volunteer.email,
+          volunteer.firstName,
+          statusMessages[status] || 'updated'
         );
+        if (!emailSent) {
+          console.error('Failed to send volunteer status update email:', volunteer.email);
+        }
       }
     } catch (notifError) {
-      console.error('Failed to notify volunteer:', notifError);
+      console.error('Failed to email volunteer about status update:', notifError);
     }
 
     res.json({ message: 'Volunteer updated successfully', volunteer });

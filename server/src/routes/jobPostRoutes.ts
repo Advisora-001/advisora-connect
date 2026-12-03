@@ -20,6 +20,7 @@ const router = Router();
 // Client routes
 router.post('/', protect, authorize('client'), createJobPost);
 router.get('/my-jobs', protect, authorize('client'), getMyJobPosts);
+router.get('/my-proposals', protect, authorize('lawyer', 'professional'), getMyProposals);
 router.get('/:id', protect, getJobPostById);
 router.put('/:id', protect, authorize('client'), updateJobPost);
 router.put('/:id/close', protect, authorize('client'), closeJobPost);
@@ -33,8 +34,7 @@ router.put('/:jobId/proposals/:proposalId/accept', protect, authorize('client'),
 router.put('/:jobId/proposals/:proposalId/decline', protect, authorize('client'), declineProposal);
 
 // Proposal routes (lawyer side)
-router.post('/:id/proposals', protect, authorize('professional'), submitProposal);
-router.put('/:jobId/proposals/:proposalId/withdraw', protect, authorize('professional'), withdrawProposal);
-router.get('/my-proposals', protect, authorize('professional'), getMyProposals);
+router.post('/:id/proposals', protect, authorize('lawyer', 'professional'), submitProposal);
+router.put('/:jobId/proposals/:proposalId/withdraw', protect, authorize('lawyer', 'professional'), withdrawProposal);
 
 export default router;

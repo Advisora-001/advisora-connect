@@ -524,7 +524,16 @@ export const withdrawProposal = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Proposal not found' });
     }
 
-    if (proposal.lawyerId.toString() !== userId.toString()) {
+    if (proposal.jobPostId.toString() !== jobId) {
+      return res.status(400).json({ message: 'Proposal does not belong to this job' });
+    }
+
+    const profile = await LawyerProfile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'Lawyer profile not found' });
+    }
+
+    if (proposal.lawyerId.toString() !== profile._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -537,13 +546,15 @@ export const withdrawProposal = async (req: AuthRequest, res: Response) => {
 
     // Update job post proposal count
     const jobPost = await JobPost.findById(jobId);
-    if (jobPost) {
-      jobPost.proposalsCount = Math.max(0, jobPost.proposalsCount - 1);
-      if (jobPost.proposalsCount === 0) {
-        jobPost.status = 'Active';
-      }
-      await jobPost.save();
+    if (!jobPost) {
+      return res.status(404).json({ message: 'Job post not found' });
     }
+
+    jobPost.proposalsCount = Math.max(0, jobPost.proposalsCount - 1);
+    if (jobPost.proposalsCount === 0) {
+      jobPost.status = 'Active';
+    }
+    await jobPost.save();
 
     res.json({ message: 'Proposal withdrawn', proposal });
   } catch (error: any) {

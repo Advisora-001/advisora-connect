@@ -1464,37 +1464,12 @@ class ApiClient {
   // Pro Bono (Public)
   // ============================================
 
-  submitProBonoApplication(data: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    dateOfBirth?: string;
-    gender?: string;
-    address: string;
-    city: string;
-    state: string;
-    country?: string;
-    employmentStatus: string;
-    monthlyIncome?: number;
-    dependantsCount: number;
-    financialHardshipDetails: string;
-    legalIssueCategory: string;
-    legalIssueDescription: string;
-    urgencyLevel: string;
-    hasExistingLegalProceedings: boolean;
-    existingProceedingsDetails?: string;
-    supportingDocuments: Array<{
-      fileName: string;
-      fileUrl: string;
-      fileType: string;
-      fileSize: number;
-    }>;
-    consentToShareInfo: boolean;
-    consentToContact: boolean;
-    declarationOfTruth: boolean;
-  }) {
-    return this.request<{ message: string; applicationId: string }>('/pro-bono/apply', { method: 'POST', body: data });
+  submitProBonoApplication(data: FormData) {
+    return this.request<{ message: string; applicationId: string; statusToken: string }>('/pro-bono/apply', {
+      method: 'POST',
+      body: data,
+      isFormData: true,
+    });
   }
 
   registerVolunteerLawyer(data: {
@@ -1524,8 +1499,15 @@ class ApiClient {
     return this.request<{ message: string; volunteerId: string }>('/pro-bono/volunteer', { method: 'POST', body: data });
   }
 
-  getProBonoApplication(id: string) {
-    return this.request<{ application: unknown }>(`/pro-bono/application/${id}`);
+  getProBonoApplication(id: string, token: string) {
+    const query = new URLSearchParams({ token });
+    return this.request<{
+      application: {
+        status: string;
+        submittedAt: string;
+        updatedAt: string;
+      };
+    }>(`/pro-bono/application/${encodeURIComponent(id)}?${query.toString()}`);
   }
 
   // ============================================

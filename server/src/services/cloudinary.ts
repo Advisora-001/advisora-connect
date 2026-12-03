@@ -135,9 +135,13 @@ export class CloudinaryService {
   /**
    * Delete an upload by public_id
    */
-  async deleteUpload(publicId: string, resourceType: 'image' | 'video' | 'raw' = 'image'): Promise<boolean> {
+  async deleteUpload(
+    publicId: string,
+    resourceType: 'image' | 'video' | 'raw' = 'image',
+    type: 'upload' | 'private' | 'authenticated' = 'upload'
+  ): Promise<boolean> {
     try {
-      await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+      await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type });
       return true;
     } catch (error) {
       console.error('Cloudinary delete error:', error);
@@ -173,6 +177,15 @@ export class CloudinaryService {
     });
   }
 
+  getPrivateDownloadUrl(publicId: string, format: string, expiresAt: Date): string {
+    return cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: 'raw',
+      type: 'authenticated',
+      expires_at: Math.floor(expiresAt.getTime() / 1000),
+      attachment: true,
+    });
+  }
+
   /**
    * Upload a file from buffer (for server-side uploads)
    */
@@ -181,6 +194,8 @@ export class CloudinaryService {
     options: {
       folder: string;
       resource_type?: 'image' | 'video' | 'raw' | 'auto';
+      type?: 'upload' | 'private' | 'authenticated';
+      access_mode?: 'public' | 'authenticated';
       public_id?: string;
       tags?: string[];
       context?: Record<string, string>;
@@ -191,6 +206,8 @@ export class CloudinaryService {
         {
           folder: options.folder,
           resource_type: options.resource_type || 'auto',
+          type: options.type,
+          access_mode: options.access_mode,
           public_id: options.public_id,
           tags: options.tags,
           context: options.context,

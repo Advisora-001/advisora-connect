@@ -3,19 +3,23 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useNotifications, useMarkNotificationsRead } from '@/hooks/useNotifications';
 import { GlobalSearch, useGlobalSearch } from '@/components/GlobalSearch';
+import type { Notification } from '@/types/api';
 
 export default function Navbar() {
+  const router = useRouter();
   const { user, profile, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
   const { isOpen: searchOpen, open: openSearch, close: closeSearch } = useGlobalSearch();
 
-  const { data: notificationsData, refetch: refetchNotifications } = useNotifications({ limit: 10 });
+  const { data: notificationsData } = useNotifications({ limit: 10 });
   const notifications = notificationsData?.notifications || [];
   const unreadCount = notificationsData?.unreadCount || 0;
 
@@ -23,14 +27,34 @@ export default function Navbar() {
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setDropdownOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(target)) {
         setNotifOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleNotificationClick = (notification: Notification, closeMobileMenu = false) => {
+    const navigate = () => {
+      setNotifOpen(false);
+      if (closeMobileMenu) setIsMenuOpen(false);
+      if (notification.actionUrl?.startsWith('/') && !notification.actionUrl.startsWith('//')) {
+        router.push(notification.actionUrl);
+      }
+    };
+
+    if (notification.read) {
+      navigate();
+      return;
+    }
+
+    markAsRead([notification._id], { onSuccess: navigate });
+  };
 
   const dashboardPath =
     (user?.role === 'lawyer' || user?.role === 'professional')
@@ -86,7 +110,7 @@ export default function Navbar() {
             {user ? (
               <div className="flex items-center space-x-1 ml-2">
                 {/* Notification Bell */}
-                <div className="relative">
+                <div className="relative" ref={notificationRef}>
                   <button
                     onClick={() => { setNotifOpen(!notifOpen); setDropdownOpen(false); }}
                     className="relative p-2 text-[#667085] hover:text-[#1B2A4A] hover:bg-[#EEF2F7] rounded-lg transition-colors"
@@ -106,19 +130,24 @@ export default function Navbar() {
                       <div className="p-4 border-b border-[#E5EAF0] flex justify-between items-center">
                         <p className="font-semibold text-[#1B2A4A] text-sm">Notifications</p>
                         {notifications.length > 0 && (
-                          <button onClick={(e) => { e.stopPropagation(); markAsRead(); refetchNotifications(); }}
+                          <button onClick={(e) => { e.stopPropagation(); markAsRead(); }}
                             className="text-xs text-[#00A6A6] hover:underline font-medium">Mark all read</button>
                         )}
                       </div>
                       {notifications.length === 0 ? (
                         <div className="p-6 text-center text-[#667085] text-sm">No notifications yet</div>
                       ) : (
-                        notifications.map((n: any) => (
-                          <div key={n._id} className={`px-4 py-3 border-b border-[#F0F2F5] hover:bg-[#F5F7FA] cursor-pointer ${!n.read ? 'bg-[#EFF6FF]' : ''}`}>
+                        notifications.map((n) => (
+                          <button
+                            key={n._id}
+                            type="button"
+                            onClick={() => handleNotificationClick(n)}
+                            className={`block w-full text-left px-4 py-3 border-b border-[#F0F2F5] hover:bg-[#F5F7FA] ${!n.read ? 'bg-[#EFF6FF]' : ''}`}
+                          >
                             <p className="text-sm font-medium text-[#1B2A4A]">{n.title}</p>
                             <p className="text-xs text-[#667085] mt-0.5">{n.message}</p>
                             <p className="text-xs text-[#94A3B8] mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
-                          </div>
+                          </button>
                         ))
                       )}
                     </div>
@@ -261,15 +290,20 @@ export default function Navbar() {
                   <p className="px-4 pb-2 text-xs text-[#94A3B8]">No notifications</p>
                 ) : (
                   <>
-                    {notifications.slice(0, 5).map((n: any) => (
-                      <div key={n._id} className={`px-4 py-2.5 border-b border-[#F0F2F5] ${!n.read ? 'bg-[#EFF6FF]' : ''}`}>
+                    {notifications.slice(0, 5).map((n) => (
+                      <button
+                        key={n._id}
+                        type="button"
+                        onClick={() => handleNotificationClick(n, true)}
+                        className={`block w-full text-left px-4 py-2.5 border-b border-[#F0F2F5] ${!n.read ? 'bg-[#EFF6FF]' : ''}`}
+                      >
                         <p className="text-sm font-medium text-[#1B2A4A]">{n.title}</p>
                         <p className="text-xs text-[#667085] mt-0.5">{n.message}</p>
                         <p className="text-xs text-[#94A3B8] mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
-                      </div>
+                      </button>
                     ))}
                     {notifications.length > 0 && (
-                      <button onClick={(e) => { e.stopPropagation(); markAsRead(); refetchNotifications(); }}
+                      <button onClick={(e) => { e.stopPropagation(); markAsRead(); }}
                         className="block w-full text-left px-4 py-2.5 text-xs text-[#00A6A6] font-medium hover:underline">
                         Mark all as read
                       </button>

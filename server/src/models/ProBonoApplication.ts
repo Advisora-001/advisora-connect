@@ -5,6 +5,7 @@ export interface IProBonoApplication extends Document {
   firstName: string;
   lastName: string;
   email: string;
+  statusAccessTokenHash?: string;
   phone: string;
   dateOfBirth?: Date;
   gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
@@ -31,7 +32,9 @@ export interface IProBonoApplication extends Document {
   // Supporting documents
   supportingDocuments: Array<{
     fileName: string;
-    fileUrl: string;
+    fileUrl?: string;
+    publicId?: string;
+    fileFormat?: string;
     fileType: string;
     fileSize: number;
     uploadedAt: Date;
@@ -72,6 +75,7 @@ const proBonoApplicationSchema = new Schema<IProBonoApplication>(
     firstName: { type: String, required: true, trim: true },
     lastName: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
+    statusAccessTokenHash: { type: String, select: false, unique: true, sparse: true },
     phone: { type: String, required: true, trim: true },
     dateOfBirth: { type: Date },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer_not_to_say'] },
@@ -112,7 +116,9 @@ const proBonoApplicationSchema = new Schema<IProBonoApplication>(
     // Supporting documents
     supportingDocuments: [{
       fileName: { type: String, required: true },
-      fileUrl: { type: String, required: true },
+      fileUrl: { type: String },
+      publicId: { type: String },
+      fileFormat: { type: String },
       fileType: { type: String, required: true },
       fileSize: { type: Number, required: true },
       uploadedAt: { type: Date, default: Date.now }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { showToast } from '@/components/ui/Toaster';
@@ -49,13 +50,44 @@ export function useRegisterVolunteerLawyer() {
 // ============================================
 
 // Get Pro Bono Application Status
-export function useProBonoApplication(id: string, enabled = true) {
-  return useQuery({
-    queryKey: proBonoKeys.application(id),
-    queryFn: () => api.getProBonoApplication(id),
-    enabled: enabled && !!id,
-    retry: false,
-  });
+export function useProBonoApplication(id: string, token: string, enabled = true) {
+  const [data, setData] = useState<Awaited<ReturnType<typeof api.getProBonoApplication>>>();
+  const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!enabled || !id || !token) {
+      setData(undefined);
+      setIsLoading(false);
+      setIsError(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setData(undefined);
+    setIsLoading(true);
+    setIsError(false);
+
+    api.getProBonoApplication(id, token)
+      .then((response) => {
+        if (active) setData(response);
+      })
+      .catch(() => {
+        if (active) setIsError(true);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [enabled, id, token]);
+
+  return { data, isLoading, isError };
 }
 
 // ============================================

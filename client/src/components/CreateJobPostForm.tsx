@@ -40,7 +40,7 @@ interface CreateJobPostFormProps {
 
 export function CreateJobPostForm({ onSuccess }: CreateJobPostFormProps) {
   const router = useRouter();
-  const { mutate: createJobPost, isPending } = useCreateJobPost();
+  const { mutateAsync: createJobPost, isPending } = useCreateJobPost();
 
   const [formData, setFormData] = useState<{
     title: string;
@@ -131,7 +131,7 @@ export function CreateJobPostForm({ onSuccess }: CreateJobPostFormProps) {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form id="job-post-form" onSubmit={handleSubmit} className="space-y-5">
           {/* Title */}
           <div>
             <Input

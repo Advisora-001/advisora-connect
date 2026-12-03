@@ -127,8 +127,14 @@ export const sendPasswordResetEmail = async (email: string, token: string, first
   return sendEmail({ to: email, subject, html });
 };
 
-export const sendProBonoApplicationEmail = async (email: string, firstName: string, applicationId: string): Promise<boolean> => {
+export const sendProBonoApplicationEmail = async (
+  email: string,
+  firstName: string,
+  applicationId: string,
+  statusToken: string
+): Promise<boolean> => {
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  const statusUrl = `${frontendUrl}/pro-bono/status?${new URLSearchParams({ applicationId, token: statusToken })}`;
 
   const subject = 'Pro Bono Application Received - Advisora Impact';
   const html = `
@@ -145,11 +151,35 @@ export const sendProBonoApplicationEmail = async (email: string, firstName: stri
           <p style="margin: 0;"><strong>Application Reference:</strong> ${applicationId}</p>
           <p style="margin: 8px 0 0 0;"><strong>Status:</strong> Submitted - Under Review</p>
         </div>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${statusUrl}" style="background-color: #00A6A6; color: white; padding: 12px 28px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Check Application Status</a>
+        </div>
         <p>Our team will review your application and contact you within <strong>5 business days</strong>. We assess each application individually based on financial circumstances, urgency, vulnerability, and the availability of a suitable volunteer lawyer.</p>
         <p style="color: #666; font-size: 14px;">Please note: Approval for an initial consultation does not automatically guarantee further legal assistance or full representation.</p>
         <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
         <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Advisora Connect. All rights reserved.</p>
       </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, html });
+};
+
+export const sendProBonoApplicationStatusEmail = async (
+  email: string,
+  firstName: string,
+  status: string,
+  applicationId: string
+): Promise<boolean> => {
+  const subject = 'Pro Bono Application Status Update - Advisora Impact';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2 style="color: #1B2A4A;">Application Status Updated</h2>
+      <p>Hi ${firstName},</p>
+      <p>The status of your pro bono application (${applicationId}) is now:</p>
+      <p style="font-size: 18px; font-weight: bold;">${status}</p>
+      <p>Use the secure status link in your original application confirmation email to view the latest status.</p>
+      <p>If you have questions, contact probono@advisora-connect.com.</p>
     </div>
   `;
 
@@ -179,6 +209,25 @@ export const sendVolunteerRegistrationEmail = async (email: string, firstName: s
         <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
         <p style="color: #999; font-size: 12px; text-align: center;">&copy; 2026 Advisora Connect. All rights reserved.</p>
       </div>
+    </div>
+  `;
+
+  return sendEmail({ to: email, subject, html });
+};
+
+export const sendVolunteerStatusEmail = async (
+  email: string,
+  firstName: string,
+  status: string
+): Promise<boolean> => {
+  const subject = 'Volunteer Registration Status Update - Advisora Impact';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2 style="color: #1B2A4A;">Volunteer Registration Update</h2>
+      <p>Hi ${firstName},</p>
+      <p>Your pro bono volunteer registration status is now:</p>
+      <p style="font-size: 18px; font-weight: bold;">${status}</p>
+      <p>If you have questions, contact probono@advisora-connect.com.</p>
     </div>
   `;
 

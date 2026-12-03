@@ -121,6 +121,22 @@ export default function ProBonoApplicationCard({
         </div>
       )}
 
+      {application.supportingDocuments?.some((document: any) => document.fileUrl) && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {application.supportingDocuments.map((document: any, index: number) => document.fileUrl && (
+            <a
+              key={`${document.fileName}-${index}`}
+              href={document.fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[#00A6A6] hover:underline"
+            >
+              Open {document.fileName}
+            </a>
+          ))}
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <button
           onClick={() => onViewDetails(application._id)}

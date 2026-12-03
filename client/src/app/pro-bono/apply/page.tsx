@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSubmitProBonoApplication } from "@/hooks/useProBono";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Select } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
@@ -100,10 +101,20 @@ interface SupportingDocument {
 }
 
 export default function ProBonoApplyPage() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [supportingDocs, setSupportingDocs] = useState<SupportingDocument[]>([]);
+  const supportingDocsRef = useRef(supportingDocs);
   const [dragActive, setDragActive] = useState(false);
   const submitMutation = useSubmitProBonoApplication();
+
+  useEffect(() => {
+    supportingDocsRef.current = supportingDocs;
+  }, [supportingDocs]);
+
+  useEffect(() => () => {
+    supportingDocsRef.current.forEach((doc) => URL.revokeObjectURL(doc.preview));
+  }, []);
 
   const {
     register,
@@ -149,6 +160,8 @@ export default function ProBonoApplyPage() {
   };
 
   const removeFile = (id: string) => {
+    const removed = supportingDocs.find((doc) => doc.id === id);
+    if (removed) URL.revokeObjectURL(removed.preview);
     setSupportingDocs((prev) => prev.filter((doc) => doc.id !== id));
   };
 
@@ -180,14 +193,18 @@ export default function ProBonoApplyPage() {
   };
 
   const onSubmit = async (data: FormData) => {
-    const docs = supportingDocs.map((doc) => ({
-      fileName: doc.file.name,
-      fileUrl: doc.preview, // In production, upload to Cloudinary first and use that URL
-      fileType: doc.file.type,
-      fileSize: doc.file.size,
-    }));
+    const payload = new window.FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        payload.append(key, String(value));
+      }
+    });
+    supportingDocs.forEach((doc) => {
+      payload.append('supportingDocuments', doc.file, doc.file.name);
+    });
 
-    await submitMutation.mutateAsync({ ...data, supportingDocuments: docs, monthlyIncome: data.monthlyIncome || undefined });
+    const result = await submitMutation.mutateAsync(payload);
+    router.push(`/pro-bono/status?applicationId=${encodeURIComponent(result.applicationId)}&token=${encodeURIComponent(result.statusToken)}`);
   };
 
   const steps = [

@@ -2,7 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import type { Notification, NotificationsResponse } from '@/types/api';
+import type { NotificationsResponse } from '@/types/api';
+import { showToast } from '@/components/ui/Toaster';
 
 // ============================================
 // Query Keys
@@ -51,6 +52,9 @@ export function useMarkNotificationsRead() {
     mutationFn: (ids?: string[]) => api.markNotificationsRead(ids),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+    onError: () => {
+      showToast.error('Failed to update notifications. Please try again.');
     },
   });
 }
