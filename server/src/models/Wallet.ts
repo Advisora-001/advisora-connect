@@ -11,6 +11,7 @@ export interface IWallet extends Document {
     amount: number;
     description: string;
     appointmentId?: mongoose.Types.ObjectId;
+    fractionalProposalId?: mongoose.Types.ObjectId;
     paymentRef?: string;
     payoutRequestId?: mongoose.Types.ObjectId;
     createdAt?: Date;
@@ -31,6 +32,7 @@ const walletSchema = new Schema<IWallet>(
       amount: { type: Number, required: true },
       description: { type: String },
       appointmentId: { type: Schema.Types.ObjectId, ref: 'Appointment' },
+      fractionalProposalId: { type: Schema.Types.ObjectId, ref: 'FractionalProposal' },
       paymentRef: { type: String },
       payoutRequestId: { type: Schema.Types.ObjectId, ref: 'PayoutRequest' },
       createdAt: { type: Date, default: Date.now },

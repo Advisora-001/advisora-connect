@@ -4,11 +4,9 @@ import Subscription from '../models/Subscription';
 import LawyerProfile, { ILawyerProfile } from '../models/LawyerProfile';
 import Lead from '../models/Lead';
 import Plan from '../models/Plan';
-import FractionalProposal from '../models/FractionalProposal';
 import Engagement from '../models/Engagement';
 import PaymentRecord from '../models/PaymentRecord';
 import User from '../models/User';
-import Wallet from '../models/Wallet';
 import Appointment from '../models/Appointment';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
@@ -16,6 +14,7 @@ import { handleFractionalSubscriptionPayment } from './fractionalController';
 import { createGoogleMeetEvent } from '../services/googleCalendar';
 import { sendEmail } from '../services/email';
 import { processConsultationPayment } from '../services/consultationPayment';
+import { creditFractionalWalletOnce } from '../services/wallet';
 // import { createEngagementFromProposal } from './engagementController';
 
 const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
@@ -312,55 +311,57 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
 
   // Fractional GC subscription payment
   if (type === 'fractional_subscription' && metadata?.proposalId) {
-    await handleFractionalSubscriptionPayment(reference);
+    const { proposal } = await handleFractionalSubscriptionPayment(reference);
+    const platformFeeAmount = Math.round(proposal.monthlyRetainer * 5 / 100);
 
-    // Also create payment record and credit lawyer wallet
-    const proposal = await FractionalProposal.findById(metadata.proposalId);
-    if (proposal) {
-      const PLATFORM_FEE_PERCENT = 5;
-      const platformFeeAmount = Math.round(proposal.monthlyRetainer * PLATFORM_FEE_PERCENT / 100);
+    let paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+    if (
+      paymentRecord &&
+      (paymentRecord.type !== 'engagement' ||
+        String(paymentRecord.metadata?.proposalId) !== proposal._id.toString())
+    ) {
+      throw new Error(`Payment reference ${reference} is linked to a different transaction`);
+    }
 
-      await PaymentRecord.create({
-        userId: proposal.clientId.toString(),
-        type: 'engagement',
-        amount: proposal.monthlyRetainer,
-        platformFee: platformFeeAmount,
-        lawyerAmount: proposal.monthlyRetainer,
-        paystackRef: reference,
-        status: 'completed',
-        metadata: { proposalId: metadata.proposalId, engagementType: 'fractional', platformFeePercent: PLATFORM_FEE_PERCENT, platformFeeAmount },
-      });
-
-      // Credit lawyer wallet for fractional engagement
+    if (!paymentRecord) {
       try {
-        const lawyerAmount = proposal.monthlyRetainer;
-        if (lawyerAmount > 0) {
-          let wallet = await Wallet.findOne({ lawyerId: proposal.lawyerId });
-          if (!wallet) {
-            wallet = new Wallet({ lawyerId: proposal.lawyerId, balance: 0, totalEarned: 0, pendingBalance: 0, platformFeesOwed: 0 });
-          }
-          wallet.balance += lawyerAmount;
-          wallet.totalEarned += lawyerAmount;
-          wallet.platformFeesOwed += platformFeeAmount;
-          wallet.transactions.push({
-            type: 'credit',
-            amount: lawyerAmount,
-            description: `Fractional GC engagement - ${proposal._id}`,
-            appointmentId: proposal._id,
-          });
-          wallet.transactions.push({
-            type: 'platform_fee',
-            amount: platformFeeAmount,
-            description: `Platform fee (${PLATFORM_FEE_PERCENT}%) for fractional GC - ${proposal._id}`,
-            appointmentId: proposal._id,
-          });
-          await wallet.save();
-          console.log(`Wallet credited for lawyer ${proposal.lawyerId}: ₦${lawyerAmount}, Platform fee owed: ₦${platformFeeAmount}`);
+        paymentRecord = await PaymentRecord.create({
+          userId: proposal.clientId,
+          lawyerId: proposal.lawyerId,
+          clientId: proposal.clientId,
+          type: 'engagement',
+          amount: proposal.monthlyRetainer,
+          platformFee: platformFeeAmount,
+          lawyerAmount: proposal.monthlyRetainer,
+          paystackRef: reference,
+          status: 'completed',
+          metadata: {
+            proposalId: proposal._id.toString(),
+            engagementType: 'fractional',
+            platformFeePercent: 5,
+            platformFeeAmount,
+          },
+        });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000) throw error;
+        paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+        if (
+          !paymentRecord ||
+          paymentRecord.type !== 'engagement' ||
+          String(paymentRecord.metadata?.proposalId) !== proposal._id.toString()
+        ) {
+          throw new Error(`Payment reference ${reference} is linked to a different transaction`);
         }
-      } catch (walletErr) {
-        console.error('Failed to credit lawyer wallet for fractional:', walletErr);
       }
     }
+
+    await creditFractionalWalletOnce({
+      lawyerId: proposal.lawyerId,
+      proposalId: proposal._id,
+      paymentRef: reference,
+      amount: proposal.monthlyRetainer,
+      platformFee: platformFeeAmount,
+    });
     return;
   }
 }

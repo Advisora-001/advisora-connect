@@ -672,61 +672,113 @@ export const getLawyerFractionalProposals = async (req: AuthRequest, res: Respon
 // @desc    Handle fractional subscription payment webhook
 // @route   POST /api/webhooks/paystack (handled in webhookController)
 export const handleFractionalSubscriptionPayment = async (reference: string) => {
+  const proposal = await FractionalProposal.findOne({ paystackRef: reference });
+  if (!proposal) {
+    throw new Error(`Fractional proposal not found for payment reference ${reference}`);
+  }
+
+  const paystack = getPaystackService();
+  const verification = await paystack.verifyTransaction(reference);
+  if (
+    !verification.status ||
+    verification.data.status !== 'success' ||
+    verification.data.reference !== reference
+  ) {
+    throw new Error(`Fractional payment verification failed for reference ${reference}`);
+  }
+
+  if (
+    verification.data.currency !== 'NGN' ||
+    verification.data.amount !== Math.round(proposal.monthlyRetainer * 100) ||
+    verification.data.metadata?.type !== 'fractional_subscription' ||
+    String(verification.data.metadata?.proposalId) !== proposal._id.toString() ||
+    String(verification.data.metadata?.clientId) !== proposal.clientId.toString()
+  ) {
+    throw new Error(`Fractional payment details do not match proposal ${proposal._id.toString()}`);
+  }
+
+  const plan = await Plan.findOne({ key: 'fractional' });
+  const subscriptionData = {
+    userId: proposal.clientId,
+    planId: plan?._id,
+    plan: 'fractional',
+    status: 'active' as const,
+    startDate: proposal.startDate,
+    endDate: new Date(proposal.startDate.getTime() + proposal.engagementMonths * 30 * 24 * 60 * 60 * 1000),
+    autoRenew: proposal.autoRenew,
+    paystackRef: reference,
+    paystackSubscriptionCode: verification.data.subscription?.subscription_code,
+    paystackCustomerCode: verification.data.customer?.customer_code,
+    amount: proposal.monthlyRetainer,
+    currency: 'NGN',
+    billingInterval: 'monthly' as const,
+    planSnapshot: {
+      name: 'Fractional GC',
+      key: 'fractional',
+      entitlements: {},
+      limits: {},
+    },
+  };
+
+  let subscription;
   try {
-    // Find proposal by paystack reference
-    const proposal = await FractionalProposal.findOne({ paystackRef: reference });
-    if (!proposal) {
-      console.log('Fractional proposal not found for reference:', reference);
-      return;
-    }
+    subscription = await Subscription.findOneAndUpdate(
+      { paystackRef: reference },
+      { $setOnInsert: subscriptionData },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    subscription = await Subscription.findOne({ paystackRef: reference });
+    if (!subscription) throw error;
+  }
 
-    // Verify payment with Paystack
-    const paystack = getPaystackService();
-    const verification = await paystack.verifyTransaction(reference);
+  if (
+    !subscription ||
+    subscription.plan !== 'fractional' ||
+    subscription.userId?.toString() !== proposal.clientId.toString()
+  ) {
+    throw new Error(`Subscription reference ${reference} is linked to a different customer or plan`);
+  }
 
-    if (!verification.status || verification.data.status !== 'success') {
-      console.log('Payment verification failed:', reference);
-      return;
-    }
-
-    // Create local subscription record
-    const plan = await Plan.findOne({ key: 'fractional' });
-    const subscription = await Subscription.create({
-      userId: proposal.clientId,
-      planId: plan?._id,
-      plan: 'fractional',
-      status: 'active',
-      startDate: proposal.startDate,
-      endDate: new Date(proposal.startDate.getTime() + proposal.engagementMonths * 30 * 24 * 60 * 60 * 1000),
-      autoRenew: proposal.autoRenew,
+  const activatedProposal = await FractionalProposal.findOneAndUpdate(
+    {
+      _id: proposal._id,
       paystackRef: reference,
-      paystackSubscriptionCode: verification.data.subscription?.subscription_code,
-      paystackCustomerCode: verification.data.customer?.customer_code,
-      amount: proposal.monthlyRetainer,
-      currency: 'NGN',
-      billingInterval: 'monthly',
-      planSnapshot: {
-        name: 'Fractional GC',
-        key: 'fractional',
-        entitlements: {},
-        limits: {},
+      $or: [
+        { status: { $ne: 'active' } },
+        { subscriptionId: { $ne: subscription._id } },
+      ],
+    },
+    {
+      $set: {
+        subscriptionId: subscription._id,
+        status: 'active',
       },
-    });
+    },
+    { new: true }
+  );
+  const shouldNotify = !!activatedProposal;
+  const currentProposal = activatedProposal || await FractionalProposal.findOne({
+    _id: proposal._id,
+    paystackRef: reference,
+    status: 'active',
+    subscriptionId: subscription._id,
+  });
 
-    proposal.subscriptionId = subscription._id;
-    proposal.status = 'active';
-    await proposal.save();
+  if (!currentProposal) {
+    throw new Error(`Fractional proposal ${proposal._id.toString()} could not be activated`);
+  }
 
-    // Update lead
-    if (proposal.leadId) {
-      await Lead.findByIdAndUpdate(proposal.leadId, { status: 'active' });
-    }
+  if (currentProposal.leadId) {
+    await Lead.findByIdAndUpdate(currentProposal.leadId, { status: 'active' });
+  }
 
-    // Notify both parties
+  if (shouldNotify) {
     try {
       const [client, lawyerProfile] = await Promise.all([
-        User.findById(proposal.clientId),
-        LawyerProfile.findById(proposal.lawyerId).populate('userId'),
+        User.findById(currentProposal.clientId),
+        LawyerProfile.findById(currentProposal.lawyerId).populate('userId'),
       ]);
 
       if (client) {
@@ -734,17 +786,16 @@ export const handleFractionalSubscriptionPayment = async (reference: string) => 
           client._id.toString(),
           'fractional_activated',
           'Fractional GC Engagement Active',
-          `Your fractional GC engagement is now active.`,
-          `/fractional/engagements/${proposal._id}`
+          'Your fractional GC engagement is now active.',
+          `/fractional/engagements/${currentProposal._id}`
         );
 
-        // Send engagement activated email to client
         await sendEngagementActivatedEmail(client.email!, `${client.firstName} ${client.lastName}`, {
-          lawyerName: `${(lawyerProfile as any).userId?.firstName} ${(lawyerProfile as any).userId?.lastName}`,
+          lawyerName: `${(lawyerProfile as any)?.userId?.firstName} ${(lawyerProfile as any)?.userId?.lastName}`,
           clientName: `${client.firstName} ${client.lastName}`,
-          monthlyRetainer: proposal.monthlyRetainer,
-          engagementMonths: proposal.engagementMonths,
-          engagementId: proposal._id.toString(),
+          monthlyRetainer: currentProposal.monthlyRetainer,
+          engagementMonths: currentProposal.engagementMonths,
+          engagementId: currentProposal._id.toString(),
         });
       }
 
@@ -753,30 +804,27 @@ export const handleFractionalSubscriptionPayment = async (reference: string) => 
           (lawyerProfile as any).userId.toString(),
           'fractional_activated',
           'Fractional GC Engagement Active',
-          `New fractional GC engagement started.`,
-          `/dashboard/professional?section=fractional`
+          'New fractional GC engagement started.',
+          '/dashboard/lawyer'
         );
 
-        // Send engagement activated email to lawyer
         const lawyerUser = await User.findById((lawyerProfile as any).userId?._id);
         if (lawyerUser) {
           await sendEngagementActivatedEmail(lawyerUser.email!, `${lawyerUser.firstName} ${lawyerUser.lastName}`, {
             lawyerName: `${(lawyerProfile as any).userId?.firstName} ${(lawyerProfile as any).userId?.lastName}`,
-            clientName: `${(proposal.clientId as any).firstName} ${(proposal.clientId as any).lastName}`,
-            monthlyRetainer: proposal.monthlyRetainer,
-            engagementMonths: proposal.engagementMonths,
-            engagementId: proposal._id.toString(),
+            clientName: `${(client as any)?.firstName || ''} ${(client as any)?.lastName || ''}`.trim(),
+            monthlyRetainer: currentProposal.monthlyRetainer,
+            engagementMonths: currentProposal.engagementMonths,
+            engagementId: currentProposal._id.toString(),
           });
         }
       }
     } catch (notifError) {
       console.error('Failed to send activation notifications:', notifError);
     }
-
-    console.log('Fractional subscription activated:', proposal._id);
-  } catch (error: any) {
-    console.error('Handle fractional subscription payment error:', error);
   }
+
+  return { proposal: currentProposal, shouldNotify };
 };
 
 // ============================================
