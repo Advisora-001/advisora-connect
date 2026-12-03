@@ -1,8 +1,10 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
 import Appointment from '../models/Appointment';
 import Wallet from '../models/Wallet';
+import PayoutRequest from '../models/PayoutRequest';
 import ProfessionalCategory from '../models/ProfessionalCategory';
 import { AuthRequest } from '../middleware/auth';
 
@@ -438,10 +440,20 @@ const getWallet = async (req: AuthRequest, res: Response) => {
 
 // @desc    Request a payout
 // @route   POST /api/lawyers/wallet/payout-request
+class PayoutRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number
+  ) {
+    super(message);
+  }
+}
+
 const requestPayout = async (req: AuthRequest, res: Response) => {
+  let session: mongoose.ClientSession | undefined;
   try {
-    const { amount } = req.body;
-    if (!amount || amount <= 0) {
+    const amount = Number(req.body?.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ message: 'Valid payout amount is required' });
     }
 
@@ -454,78 +466,91 @@ const requestPayout = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: 'Please complete your payout details (bank info) before requesting a payout.' });
     }
 
-    const wallet = await Wallet.findOne({ lawyerId: profile._id });
-    if (!wallet) {
-      return res.status(404).json({ message: 'Wallet not found' });
-    }
+    session = await mongoose.startSession();
+    let response: {
+      request: InstanceType<typeof PayoutRequest>;
+      wallet: InstanceType<typeof Wallet>;
+      payoutAmount: number;
+      feesDeducted: number;
+    } | undefined;
 
-    // Calculate platform fees owed (5% of consultation earnings)
-    const platformFeesOwed = wallet.platformFeesOwed || 0;
-    const availableForPayout = wallet.balance - platformFeesOwed;
+    await session.withTransaction(async () => {
+      const wallet = await Wallet.findOneAndUpdate(
+        { lawyerId: profile._id },
+        {
+          $setOnInsert: {
+            lawyerId: profile._id,
+            balance: 0,
+            totalEarned: 0,
+            pendingBalance: 0,
+            platformFeesOwed: 0,
+          },
+        },
+        { new: true, upsert: true, session }
+      );
 
-    if (availableForPayout <= 0) {
-      return res.status(400).json({
-        message: 'Insufficient balance after platform fees',
-        balance: wallet.balance,
-        platformFeesOwed,
-        availableForPayout: 0
-      });
-    }
+      const platformFeesOwed = wallet.platformFeesOwed || 0;
+      const availableForPayout = wallet.balance - platformFeesOwed;
+      if (availableForPayout <= 0) {
+        throw new PayoutRequestError('Insufficient balance after platform fees', 400);
+      }
 
-    // Cap requested amount to available balance after fees
-    const payoutAmount = Math.min(amount, availableForPayout);
+      const payoutAmount = Math.min(amount, availableForPayout);
+      const feesDeducted = Math.round(platformFeesOwed * payoutAmount / availableForPayout);
+      const [request] = await PayoutRequest.create([{
+        lawyerId: profile._id,
+        walletId: wallet._id,
+        amount: payoutAmount,
+        bankName: profile.bankName,
+        accountNumber: profile.accountNumber,
+        accountName: profile.accountName,
+        status: 'pending',
+      }], { session });
 
-    // Create payout request
-    const PayoutRequest = await import('../models/PayoutRequest').then(m => m.default);
-    const request = await PayoutRequest.create({
-      lawyerId: profile._id,
-      walletId: wallet._id,
-      amount: payoutAmount,
-      bankName: profile.bankName,
-      accountNumber: profile.accountNumber,
-      accountName: profile.accountName,
-      status: 'pending',
-    });
-
-    // Deduct payout amount from balance
-    wallet.balance -= payoutAmount;
-    wallet.pendingBalance += payoutAmount;
-
-    // Deduct proportional platform fees
-    const feeRatio = payoutAmount / availableForPayout;
-    const feesDeducted = Math.round(platformFeesOwed * feeRatio);
-    wallet.platformFeesOwed -= feesDeducted;
-
-    wallet.transactions.push({
-      type: 'payout',
-      amount: payoutAmount,
-      description: `Payout requested (₦${feesDeducted.toLocaleString()} platform fees deducted)`,
-      payoutRequestId: request._id,
-    });
-    // Record platform fee deduction
-    if (feesDeducted > 0) {
+      wallet.balance -= payoutAmount;
+      wallet.pendingBalance += payoutAmount;
+      wallet.platformFeesOwed -= feesDeducted;
       wallet.transactions.push({
-        type: 'platform_fee',
-        amount: -feesDeducted,
-        description: `Platform fee deducted from payout`,
+        type: 'payout',
+        amount: payoutAmount,
+        description: `Payout requested (₦${feesDeducted.toLocaleString()} platform fees deducted)`,
         payoutRequestId: request._id,
       });
+      if (feesDeducted > 0) {
+        wallet.transactions.push({
+          type: 'platform_fee',
+          amount: -feesDeducted,
+          description: 'Platform fee deducted from payout',
+          payoutRequestId: request._id,
+        });
+      }
+      await wallet.save({ session });
+
+      response = { request, wallet, payoutAmount, feesDeducted };
+    });
+
+    if (!response) {
+      throw new Error('Payout request transaction completed without a result');
     }
-    await wallet.save();
 
     res.status(201).json({
       message: 'Payout request submitted',
-      request,
-      wallet,
+      request: response.request,
+      wallet: response.wallet,
       breakdown: {
         requestedAmount: amount,
-        payoutAmount,
-        platformFeesDeducted: feesDeducted,
-        remainingPlatformFees: wallet.platformFeesOwed
-      }
+        payoutAmount: response.payoutAmount,
+        platformFeesDeducted: response.feesDeducted,
+        remainingPlatformFees: response.wallet.platformFeesOwed,
+      },
     });
   } catch (error) {
+    if (error instanceof PayoutRequestError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  } finally {
+    await session?.endSession();
   }
 };
 

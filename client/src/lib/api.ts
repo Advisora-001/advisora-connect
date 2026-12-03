@@ -702,7 +702,7 @@ class ApiClient {
   // Wallet
   // ============================================
 
-  getWallet() {
+  getWallet(role: 'professional' | 'lawyer' = 'professional') {
     return this.request<{
       wallet: {
         balance: number;
@@ -718,13 +718,13 @@ class ApiClient {
           createdAt: string;
         }>;
       };
-    }>('/professionals/wallet');
+    }>(role === 'lawyer' ? '/lawyers/wallet' : '/professionals/wallet');
   }
 
-  requestPayout(amount: number) {
+  requestPayout(amount: number, role: 'professional' | 'lawyer' = 'professional') {
     return this.request<{
       message: string;
-      payout: unknown;
+      request: unknown;
       wallet: {
         balance: number;
         totalEarned: number;
@@ -745,7 +745,10 @@ class ApiClient {
         platformFeesDeducted: number;
         remainingPlatformFees: number;
       };
-    }>('/professionals/wallet/payout-request', { method: 'POST', body: { amount } });
+    }>(role === 'lawyer' ? '/lawyers/wallet/payout-request' : '/professionals/wallet/payout-request', {
+      method: 'POST',
+      body: { amount },
+    });
   }
 
   // ============================================

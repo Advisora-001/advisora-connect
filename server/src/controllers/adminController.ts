@@ -1,9 +1,12 @@
 import { Response } from 'express';
+import mongoose from 'mongoose';
 import User from '../models/User';
 import LawyerProfile from '../models/LawyerProfile';
 import Lead from '../models/Lead';
 import Subscription from '../models/Subscription';
 import PaymentRecord from '../models/PaymentRecord';
+import PayoutRequest from '../models/PayoutRequest';
+import Wallet from '../models/Wallet';
 import { AuthRequest } from '../middleware/auth';
 
 // @desc    Get all lawyer verifications (pending, verified, rejected) for the board
@@ -146,61 +149,89 @@ const getPayouts = async (_req: AuthRequest, res: Response) => {
 // @desc    Approve/reject/process a payout request
 // @route   PUT /api/admin/payouts/:id
 const processPayout = async (req: AuthRequest, res: Response) => {
+  let session: mongoose.ClientSession | undefined;
   try {
     const { status, adminNote } = req.body;
     if (!['approved', 'rejected', 'processed'].includes(status)) {
       return res.status(400).json({ message: 'Invalid status. Use: approved, rejected, or processed' });
     }
 
-    const PayoutRequest = await import('../models/PayoutRequest').then(m => m.default);
-    const Wallet = await import('../models/Wallet').then(m => m.default);
+    const expectedStatus = status === 'processed' ? 'approved' : 'pending';
+    const transactionSession = await mongoose.startSession();
+    session = transactionSession;
+    let updatedPayout: InstanceType<typeof PayoutRequest> | undefined;
 
-    const payout = await PayoutRequest.findById(req.params.id);
-    if (!payout) {
-      return res.status(404).json({ message: 'Payout request not found' });
-    }
-
-    payout.status = status;
-    if (adminNote) payout.adminNote = adminNote;
-    if (status === 'processed') payout.processedAt = new Date();
-    await payout.save();
-
-    // If rejected, refund the amount back to the wallet
-    if (status === 'rejected') {
-      const wallet = await Wallet.findById(payout.walletId);
-      if (wallet) {
-        wallet.balance += payout.amount;
-        wallet.pendingBalance -= payout.amount;
-        wallet.transactions.push({
-          type: 'credit',
-          amount: payout.amount,
-          description: 'Payout rejected - refunded',
-          payoutRequestId: payout._id,
-        });
-        await wallet.save();
+    await transactionSession.withTransaction(async () => {
+      const payout = await PayoutRequest.findById(req.params.id).session(transactionSession);
+      if (!payout) {
+        throw new PayoutProcessingError('Payout request not found', 404);
       }
-    }
-
-    // If processed, update wallet pending balance
-    if (status === 'processed') {
-      const wallet = await Wallet.findById(payout.walletId);
-      if (wallet) {
-        wallet.pendingBalance -= payout.amount;
-        wallet.transactions.push({
-          type: 'debit',
-          amount: payout.amount,
-          description: 'Payout processed',
-          payoutRequestId: payout._id,
-        });
-        await wallet.save();
+      if (payout.status !== expectedStatus) {
+        throw new PayoutProcessingError(
+          `Payout cannot transition from ${payout.status} to ${status}`,
+          409
+        );
       }
+
+      if (status === 'rejected' || status === 'processed') {
+        const wallet = await Wallet.findById(payout.walletId).session(transactionSession);
+        if (!wallet) {
+          throw new PayoutProcessingError('Payout wallet not found', 409);
+        }
+        if (wallet.pendingBalance < payout.amount) {
+          throw new PayoutProcessingError('Payout amount exceeds the pending wallet balance', 409);
+        }
+
+        wallet.pendingBalance -= payout.amount;
+        if (status === 'rejected') {
+          wallet.balance += payout.amount;
+          wallet.transactions.push({
+            type: 'credit',
+            amount: payout.amount,
+            description: 'Payout rejected - refunded',
+            payoutRequestId: payout._id,
+          });
+        } else {
+          wallet.transactions.push({
+            type: 'debit',
+            amount: payout.amount,
+            description: 'Payout processed',
+            payoutRequestId: payout._id,
+          });
+        }
+        await wallet.save({ session: transactionSession });
+      }
+
+      payout.status = status;
+      if (typeof adminNote === 'string') payout.adminNote = adminNote;
+      if (status === 'processed') payout.processedAt = new Date();
+      await payout.save({ session: transactionSession });
+      updatedPayout = payout;
+    });
+
+    if (!updatedPayout) {
+      throw new Error('Payout transaction completed without an updated request');
     }
 
-    res.json({ message: `Payout ${status}`, payout });
+    res.json({ message: `Payout ${status}`, payout: updatedPayout });
   } catch (error) {
+    if (error instanceof PayoutProcessingError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
+  } finally {
+    await session?.endSession();
   }
 };
+
+class PayoutProcessingError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number
+  ) {
+    super(message);
+  }
+}
 
 // @desc    Get revenue / payment transaction data
 // @route   GET /api/admin/revenue

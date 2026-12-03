@@ -15,6 +15,7 @@ import { createNotification } from './notificationController';
 import { handleFractionalSubscriptionPayment } from './fractionalController';
 import { createGoogleMeetEvent } from '../services/googleCalendar';
 import { sendEmail } from '../services/email';
+import { processConsultationPayment } from '../services/consultationPayment';
 // import { createEngagementFromProposal } from './engagementController';
 
 const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
@@ -123,43 +124,25 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
 
   // Consultation payment
   if (type === 'consultation' && appointmentId) {
-    // Webhook is backup for verifyPayment - handle if not already processed
-    const appointment = await Appointment.findById(appointmentId);
-    if (appointment && appointment.paymentStatus !== 'paid') {
-      appointment.paymentStatus = 'paid';
-      appointment.paymentRef = reference;
-      appointment.status = 'confirmed';
-      await appointment.save();
+    if (event.data.status !== 'success') {
+      throw new Error(`Consultation payment ${reference} is not successful`);
+    }
 
-      const PLATFORM_FEE_PERCENT = 5;
-      const platformFeeAmount = Math.round(appointment.consultationFee * PLATFORM_FEE_PERCENT / 100);
+    const { appointment, isNewPayment } = await processConsultationPayment({
+      reference,
+      amount,
+      currency,
+      appointmentId: String(appointmentId),
+      userId: typeof userId === 'string' ? userId : undefined,
+    });
 
-      await PaymentRecord.create({
-        userId: metadata?.userId || appointment.clientId.toString(),
-        appointmentId: appointment._id,
-        lawyerId: appointment.lawyerId,
-        clientId: appointment.clientId,
-        amount: appointment.totalAmount,
-        platformFee: platformFeeAmount,
-        lawyerAmount: appointment.consultationFee,
-        paystackRef: reference,
-        status: 'completed',
-        type: 'consultation',
-        metadata: { platformFeePercent: PLATFORM_FEE_PERCENT, platformFeeAmount },
-      });
-
-      // Update lead status to booked after successful payment
-      if (appointment.leadId) {
-        await Lead.findByIdAndUpdate(appointment.leadId, { status: 'booked', paymentStatus: 'paid', paymentRef: reference });
-      }
-
-      // Send payment confirmation email to lawyer
+    if (isNewPayment) {
       try {
         const lawyer: any = await LawyerProfile.findById(appointment.lawyerId).populate('userId', 'firstName lastName email');
         const client: any = await User.findById(appointment.clientId).select('firstName lastName email');
-        if ((lawyer as any)?.userId?.email) {
+        if (lawyer?.userId?.email) {
           await sendEmail({
-            to: (lawyer as any).userId.email,
+            to: lawyer.userId.email,
             subject: 'New Consultation Payment Received - Advisora Connect',
             html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
               <h2 style="color: #1B2A4A;">Payment Confirmed!</h2>
@@ -168,63 +151,29 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
               <p><strong>Amount:</strong> ₦${(appointment.consultationFee || 0).toLocaleString()}</p>
               <p><strong>Reference:</strong> ${reference}</p>
               <p>The consultation has been confirmed. Please check your dashboard for details.</p>
-            </div>`
+            </div>`,
           });
         }
       } catch (notifyErr) {
         console.error('Failed to send payment notification:', notifyErr);
       }
 
-      // Send in-app notification to lawyer
       try {
         await createNotification(
           appointment.lawyerId.toString(),
           'payment_received',
           'Payment Received',
           `Payment of ₦${(appointment.consultationFee || 0).toLocaleString()} received for a consultation`,
-          `/dashboard/lawyer`
+          '/dashboard/lawyer'
         );
-      } catch {}
-
-      // Credit lawyer wallet (full consultation fee, platform fee tracked for payout deduction)
-      try {
-        const lawyerAmount = appointment.consultationFee || 0;
-        const PLATFORM_FEE_PERCENT = 5;
-        const platformFeeAmount = Math.round(lawyerAmount * PLATFORM_FEE_PERCENT / 100);
-
-        if (lawyerAmount > 0) {
-          let wallet = await Wallet.findOne({ lawyerId: appointment.lawyerId });
-          if (!wallet) {
-            wallet = new Wallet({ lawyerId: appointment.lawyerId, balance: 0, totalEarned: 0, pendingBalance: 0, platformFeesOwed: 0 });
-          }
-          wallet.balance += lawyerAmount;
-          wallet.totalEarned += lawyerAmount;
-          wallet.platformFeesOwed += platformFeeAmount;
-          wallet.transactions.push({
-            type: 'credit',
-            amount: lawyerAmount,
-            description: `Consultation payment - ${appointment.consultationType}`,
-            appointmentId: appointment._id,
-          });
-          // Track platform fee as a separate transaction
-          wallet.transactions.push({
-            type: 'platform_fee',
-            amount: platformFeeAmount,
-            description: `Platform fee (${PLATFORM_FEE_PERCENT}%) for consultation - ${appointment.consultationType}`,
-            appointmentId: appointment._id,
-          });
-          await wallet.save();
-          console.log(`Wallet credited for lawyer ${appointment.lawyerId}: ₦${lawyerAmount}, Platform fee owed: ₦${platformFeeAmount}`);
-        }
-      } catch (walletErr) {
-        console.error('Failed to credit lawyer wallet:', walletErr);
+      } catch (notifyErr) {
+        console.error('Failed to create payment notification:', notifyErr);
       }
 
-      // Auto-generate Google Meet link after payment
       try {
         const lawyer: any = await LawyerProfile.findById(appointment.lawyerId).populate('userId', 'firstName lastName email');
         const client: any = await User.findById(appointment.clientId).select('firstName lastName email');
-        const lawyerUser = (lawyer as any)?.userId;
+        const lawyerUser = lawyer?.userId;
         const summary = `Consultation: ${lawyerUser?.firstName || 'Lawyer'} & ${client?.firstName || 'Client'}`;
         const description = `Advisora Connect Consultation\nService: ${appointment.consultationType}\nDuration: ${appointment.duration} minutes`;
         const attendees = [lawyerUser?.email, client?.email].filter(Boolean) as string[];
@@ -248,6 +197,7 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
         console.error('Failed to auto-generate Meet link:', meetErr);
       }
     }
+
     return;
   }
 

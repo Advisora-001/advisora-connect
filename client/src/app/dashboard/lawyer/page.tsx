@@ -32,7 +32,10 @@ export default function LawyerDashboard() {
 
   async function fetchLeads() { try { const data = await api.getLeads(); setLeads(data.leads); } catch {} }
   async function fetchAppointments() { try { const data = await api.getLawyerAppointments(); setAppointments(data.appointments || []); } catch {} }
-  async function fetchWallet() { try { const data = await api.getWallet(); setWallet(data.wallet); } catch {} }
+  async function fetchWallet() { try { const data = await api.getWallet("lawyer"); setWallet(data.wallet); } catch (error) {
+    console.error('Failed to fetch lawyer wallet:', error);
+    toast.error('Failed to load wallet. Please refresh and try again.');
+  } }
 
   const handleRespond = async (leadId: string, status: "accepted" | "declined") => {
     setLeads(leads.map((l) => (l._id === leadId ? { ...l, responding: true } : l)));
@@ -94,7 +97,7 @@ export default function LawyerDashboard() {
     if (!amount || amount <= 0) { toast.error("Please enter a valid amount"); return; }
     if (!confirm(`Request a payout of ₦${amount.toLocaleString()}?`)) return;
     setActionLoading("payout");
-    try { await api.requestPayout(amount); setPayoutAmount(""); await fetchWallet(); toast.success("Payout request submitted!"); }
+    try { await api.requestPayout(amount, "lawyer"); setPayoutAmount(""); await fetchWallet(); toast.success("Payout request submitted!"); }
     catch (error) {
       console.error('Failed to request payout:', error);
       toast.error('Failed to request payout. Please try again.');
