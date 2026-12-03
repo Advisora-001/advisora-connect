@@ -15,12 +15,13 @@ import ProBonoApplicationCard from "@/components/admin/ProBonoApplicationCard";
 import VolunteerLawyerCard from "@/components/admin/VolunteerLawyerCard";
 import FractionalRequestCard from "@/components/admin/FractionalRequestCard";
 import FractionalProposalCard from "@/components/admin/FractionalProposalCard";
+import BlogManager from "@/components/admin/BlogManager";
 
 export default function AdminDashboard() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<
-    "dashboard" | "verifications" | "users" | "reports" | "configuration" | "payouts" | "revenue" | "guide" | "pro-bono-applications" | "pro-bono-volunteers" | "pro-bono-stats" | "fractional-requests" | "fractional-proposals" | "fractional-stats"
+    "dashboard" | "blog" | "verifications" | "users" | "reports" | "configuration" | "payouts" | "revenue" | "guide" | "pro-bono-applications" | "pro-bono-volunteers" | "pro-bono-stats" | "fractional-requests" | "fractional-proposals" | "fractional-stats"
   >("dashboard");
   const [analytics, setAnalytics] = useState<any>(null);
   const [pendingLawyers, setPendingLawyers] = useState<any[]>([]);
@@ -271,6 +272,7 @@ export default function AdminDashboard() {
               <div>
                 <h1 className="text-xl md:text-2xl font-bold text-[#1B2A4A] capitalize">
                   {activeSection === "dashboard" && "Dashboard"}
+                  {activeSection === "blog" && "Blog Management"}
                   {activeSection === "verifications" && "Verifications"}
                   {activeSection === "users" && "Users"}
                   {activeSection === "reports" && "Reports"}
@@ -287,6 +289,7 @@ export default function AdminDashboard() {
                 </h1>
                 <p className="text-[#667085] text-xs md:text-sm mt-1">
                   {activeSection === "dashboard" && "Platform overview and analytics"}
+                  {activeSection === "blog" && "Create, edit, and publish posts to the public blog"}
                   {activeSection === "verifications" && "Manage lawyer verifications and approvals"}
                   {activeSection === "users" && "User management and account status"}
                   {activeSection === "reports" && "View platform reports and insights"}
@@ -353,6 +356,9 @@ export default function AdminDashboard() {
 
           {/* Configuration */}
           {activeSection === "configuration" && <MembershipConfiguration />}
+
+          {/* Blog Management */}
+          {activeSection === "blog" && <BlogManager />}
 
           {/* Payouts */}
           {activeSection === "payouts" && (

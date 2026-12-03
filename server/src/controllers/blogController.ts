@@ -11,6 +11,12 @@ interface MediaPayload {
   caption?: string;
 }
 
+const parsePublishedStatus = (value: unknown): boolean | undefined => {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return undefined;
+};
+
 const serializePost = (post: IBlogPost) => ({
   ...post.toJSON(),
   coverImage: post.coverImage ?? null,
@@ -118,6 +124,7 @@ const createPost = async (req: any, res: Response) => {
           })
       : [];
 
+    const published = parsePublishedStatus(isPublished) ?? false;
     const post = await BlogPost.create({
       title: title.trim(),
       slug,
@@ -126,7 +133,8 @@ const createPost = async (req: any, res: Response) => {
       category: category.trim(),
       coverImage: coverImage || null,
       media: resolvedMedia,
-      isPublished: isPublished ?? false,
+      isPublished: published,
+      publishedAt: published ? new Date() : undefined,
       author: req.user?._id,
     });
 
@@ -152,10 +160,10 @@ const updatePost = async (req: any, res: Response) => {
     if (content && typeof content === 'string') post.content = content.trim();
     if (category && typeof category === 'string') post.category = category.trim();
     if (typeof coverImage === 'string') post.coverImage = coverImage;
-    if (typeof isPublished === 'boolean') {
-      post.isPublished = isPublished;
-      if (post.isPublished && !post.publishedAt) post.publishedAt = new Date();
-      if (!post.isPublished) post.publishedAt = undefined;
+    const published = parsePublishedStatus(isPublished);
+    if (published !== undefined) {
+      post.isPublished = published;
+      post.publishedAt = published ? post.publishedAt || new Date() : undefined;
     }
 
     if (Array.isArray(media)) {

@@ -5,6 +5,7 @@ import React from "react";
 interface SidebarProps {
   activeSection:
     | "dashboard"
+    | "blog"
     | "verifications"
     | "users"
     | "reports"
@@ -21,6 +22,7 @@ interface SidebarProps {
   onSectionChange: (
     section:
       | "dashboard"
+      | "blog"
       | "verifications"
       | "users"
       | "reports"
@@ -41,6 +43,7 @@ interface SidebarProps {
 
 const menuItems = [
   { id: "dashboard", label: "Dashboard", icon: "📊" },
+  { id: "blog", label: "Blog Management", icon: "✍️" },
   { id: "verifications", label: "Verifications", icon: "✓" },
   { id: "users", label: "Users", icon: "👥" },
   { id: "reports", label: "Reports", icon: "📈" },
