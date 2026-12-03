@@ -23,7 +23,7 @@ export default async function BlogPage({
   const categories = Array.from(new Set(posts.map((p: any) => p.category))).sort();
 
   if (!posts.length && !category) {
-    notFound();
+    // Show empty state instead of 404 - blog may not have posts yet
   }
 
   return (
