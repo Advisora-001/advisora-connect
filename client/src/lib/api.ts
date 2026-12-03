@@ -5,8 +5,17 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 // Token management for cross-domain auth
 const TOKEN_KEY = 'advisora_access_token';
 
-export const getStoredToken = () => localStorage.getItem(TOKEN_KEY);
-export const clearStoredTokens = () => localStorage.removeItem(TOKEN_KEY);
+// Check if localStorage is available (browser only, not during SSR)
+const isLocalStorageAvailable = typeof window !== 'undefined';
+
+export const getStoredToken = () => {
+  if (!isLocalStorageAvailable) return null;
+  return localStorage.getItem(TOKEN_KEY);
+};
+export const clearStoredTokens = () => {
+  if (!isLocalStorageAvailable) return;
+  localStorage.removeItem(TOKEN_KEY);
+};
 
 export const storeAuthData = (data: { accessToken?: string }) => {
   if (data.accessToken) {
