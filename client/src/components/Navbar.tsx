@@ -201,14 +201,20 @@ export default function Navbar() {
           </div>
 
           {/* Mobile menu button */}
-          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden p-2 text-[#475569] hover:text-[#1B2A4A] rounded-lg hover:bg-[#EEF2F7]">
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="md:hidden p-2 text-[#475569] hover:text-[#1B2A4A] rounded-lg hover:bg-[#EEF2F7]"
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-navigation"
+          >
             {isMenuOpen ? (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 7l5 5m-5-5h10a2 2 0 002-2V5a2 2 0 01-2-2H5a2 2 0 01-2-2m0 0V3m2 4h8m4-4v12a2 2 0 002 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             )}
           </button>
@@ -216,28 +222,30 @@ export default function Navbar() {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="md:hidden pb-4 space-y-1 animate-fadeIn">
+          <div id="mobile-navigation" className="md:hidden pb-4 space-y-1 animate-fadeIn">
             <Link href="/professionals" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8 8-4-4m5.618-4.016a3 3 0 114.243 4.243l-1.414 1.414A9.963 9.963 0 0112 2.94a9.963 9.963 0 01-5.05 9.053l.978.838.914-1.43A4.49 4.49 0 004 16.708a4.49 4.49 0 00.53-.282l1.45-1.065a3 3 0 114.228-2.318l-1.066 1.45a9.963 9.963 0 01-5.047-1.4l-.979-.838-.915 1.43a4.5 4.5 0 00.157 1.05l.83 1.11a3 3 0 11-2.972 2.357l-1.414-1.414A3.002 3.002 0 012 7l8-8 8 8z" />
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m15.5 15.5 5 5" />
               </svg>
               <span className="text-sm font-medium">Find Professionals</span>
             </Link>
             <Link href="/pro-bono" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v6a2 2 0 002 2H5a2 2 0 00-2 2v-6a2 2 0 00-2-2zm.75-6.75a2.75 2.75 0 01-1.75.315l-.31-.02.03-.31a2.75 2.75 0 01.31-1.75l.31.02-.03.31zM3.75 7a2.75 2.75 0 00-1.75.32l-.005.31a2.75 2.75 0 01.32 1.75l.005-.31a2.75 2.75 0 01-.32-1.75zM21 21l-6-6m-2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s-7.5-4.5-9.5-9.1C.7 6.7 5.1 3.9 9 6.1l3 2 3-2c3.9-2.2 8.3.6 6.5 5.8C19.5 16.5 12 21 12 21Z" />
               </svg>
               <span className="text-sm font-medium">Advisora Impact</span>
             </Link>
             <Link href="/blog" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 2v1a2 2 0 002 2h3a2 2 0 002-2v-1m-2-4h.2m-3.2a4 4 0 01-4 4v6a4 4 0 01-4-4H6a4 4 0 01-4-4v-6a4 4 0 014-4h2a4 4 0 014 4v6zM14 2v1a2 2 0 002 2h3a2 2 0 002-2v-1m-4-6a4 4 0 00-4 4H6a4 4 0 00-4 4v6a4 4 0 014 4h2a4 4 0 014-4v-6zM7 2l5 5L7 12m0 0l11 11L7 17" />
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v14m0-14C10 5 7 5 3 6v13c4-1 7-1 9 2m0-14c2-2 5-2 9-1v13c-4-1-7-1-9 2" />
               </svg>
               <span className="text-sm font-medium">Blog</span>
             </Link>
             <Link href="/about" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.75 5.75h8.25a2.25 2.25 0 012.25 2.25v11.5c0 .621-.13 1.22-.375 1.785L12 21.25l-3.25-3.5a2.75 2.75 0 00-1.518.082H4.5C3.63 18.5 3 17.35 3 16.5v-11.5a2.25 2.25 0 012.25-2.25zm-6 5.25a2.25 2.25 0 110-4.5 2.25 2.25 0 010 4.5zM6 15l-3 3v-3m3.568 2.042L9 15l.568-.622a2.75 2.75 0 002.446 1.1l.75 1.5a2.25 2.25 0 012.25 2.25l-.54 1.055L15 21l1.444-1.8a2.75 2.75 0 001.1 2.446l-.622.568l1.5.75a2.25 2.25 0 012.25 2.25l1.055-.54L21 15l-3.5-3.5a2.75 2.75 0 00-.082-1.518H17.75z" />
+              <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 11v5m0-8h.01" />
               </svg>
               <span className="text-sm font-medium">About Us</span>
             </Link>
@@ -273,15 +281,19 @@ export default function Navbar() {
             {user ? (
               <div className="flex flex-col space-y-1">
                 <Link href={dashboardPath} onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v6a2 2 0 002 2H5a2 2 0 00-2 2v-6a2 2 0 00-2-2zm.75-6.75a2.75 2.75 0 01-1.75 .315l-.31-.02.03-.31a2.75 2.75 0 01.31-1.75l.31.02-.03.31zM3.75 7a2.75 2.75 0 00-1.75 .32l-.005 .31a2.75 2.75 0 01.32 1.75l.005-.31a2.75 2.75 0 01-.32-1.75zM21 21l-6-6m-2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" />
+                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                    <rect x="13" y="3" width="8" height="8" rx="1" />
+                    <rect x="3" y="13" width="8" height="8" rx="1" />
+                    <rect x="13" y="13" width="8" height="8" rx="1" />
                   </svg>
                   <span className="text-sm font-medium">Dashboard</span>
                 </Link>
                 {(user?.role === 'lawyer' || user?.role === 'professional') && (
                   <Link href="/subscription/manage" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-                    <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h.01m-6.938 4h13.876a2 2 0 012 2v-3a2 2 0 00-2-2H5.01m6.938 4H13m5.66-2c-.44 0-.88.03-1.32.077m6.515-.5h.01m-.131 1.323a4.5 4.5 0 01-1.839.692L16 21.75m4.246-5.25a2.5 2.5 0 111.5-4.246L19.5 18.75" />
+                    <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18" />
                     </svg>
                     <span className="text-sm font-medium">Subscription</span>
                   </Link>
@@ -293,14 +305,16 @@ export default function Navbar() {
             ) : (
               <div className="space-y-2 pt-2">
                 <Link href="/login" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0zM19 10c1.794 0 3.128-.52 4.213-1.525a8.963 8.963 0 011.787-.887M9 19v6H5a2 2 0 01-2-2V8a2 2 0 012-2h2a2 2 0 012v.5c-.613.267-1.07.797-1.438 1.4l-.027.014a5.458 5.458 0 01-.417-.655L5 15a2 2 0 01-.697-1.299m9.9-5.6A9.063 9.063 0 0119.5 9c-.087.28-.174.561-.26.846zm-.408 1.463l-.016.009c-.006.021-.032.042-.056.057a5.939 5.939 0 01-.415.118l-.006.009c-.003.006-.006.012-.009.018a3.565 3.565 0 00.002.011l.006-.009a5.075 5.075 0 01.062-.078zM5.848 4.162a.75.75 0 00-.604-.093l-.057-.015a.75.75 0 01-.094-.604l-.015-.057a.75.75 0 01-.604-.094l-.015-.057a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.093-.604l-.015-.057a.75.75 0 01-.604-.093l-.057-.015a.75.75 0 01-.094-.604l-.015-.057a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.093-.604l-.057-.015a.75.75 0 01-.604-.094l-.015-.057a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.093-.604l-.057-.015a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.604-.093l-.015-.057a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.093-.604l-.057-.015a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.604-.094l-.015-.057a.75.75 0 01-.093-.604l-.057-.015a.75.75 0 01-.094-.604l-.015-.057a.75.75 0 01-.093-.604l-.057-.015a.75.75 0 01-.094-.604l-.015-.057a.75.75 0 01-.604-.093l-.015-.057a.75.75 0 01-.094-.604l-.057-.015a.75.75 0 01-.093-.604" />
+                  <svg className="w-4 h-4 text-[#475569] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M10 17l5-5-5-5m5 5H3" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 3h6a2 2 0 012 2v14a2 2 0 01-2 2h-6" />
                   </svg>
                   <span className="text-sm font-medium">Login</span>
                 </Link>
                 <Link href="/register" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg hover:bg-[#EEF2F7]">
-                  <svg className="w-4 h-4 text-[#1B2A4A] shrink-0" fill="#1B2A4A" viewBox="0 0 24 24">
-                    <path d="M12 18h.01m-6.938 4h13.876a2 2 0 012 2v-3a2 2 0 00-2-2H5.01m6.938 4H13m2.86-12a2 2 0 112 0 2 2 0 01-2 0zm0 0l10.08 10.08m3.495-9.925l-8.02 8.02m-9.964 8.95l8.02-8.02" />
+                  <svg className="w-4 h-4 text-[#1B2A4A] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5} aria-hidden="true">
+                    <circle cx="9" cy="8" r="4" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 21v-2a6 6 0 0112 0v2m4-10v6m-3-3h6" />
                   </svg>
                   <span className="text-sm font-medium text-[#1B2A4A]">Sign Up</span>
                 </Link>
