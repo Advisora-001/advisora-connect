@@ -8,7 +8,7 @@ import { showToast } from '@/components/ui/Toaster';
 export interface FirmMember {
   _id: string;
   userId: string;
-  professionalProfileId: string;
+  lawyerProfileId: string;
   role: 'owner' | 'admin' | 'member';
   invitedBy?: string;
   status: 'invited' | 'active' | 'removed';
@@ -85,13 +85,13 @@ export interface FirmPlan {
 
 export interface CreateFirmData {
   name: string;
-  professionalProfileId: string;
+  lawyerProfileId: string;
   planKey?: string;
 }
 
 export interface InviteMemberData {
   userId: string;
-  professionalProfileId: string;
+  lawyerProfileId: string;
 }
 
 // Query Keys

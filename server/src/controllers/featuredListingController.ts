@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
 
@@ -10,9 +10,9 @@ const FEATURED_LISTING_FEE = Number(process.env.FEATURED_LISTING_FEE) || 20000; 
 // @route   GET /api/professionals/:id/featured-status
 export const getFeaturedStatus = async (req: Request, res: Response) => {
   try {
-    const professionalId = req.params.id;
+    const lawyerProfileId = req.params.id;
 
-    const profile = await ProfessionalProfile.findById(professionalId);
+    const profile = await LawyerProfile.findById(lawyerProfileId);
     if (!profile) {
       return res.status(404).json({ message: 'Professional not found' });
     }
@@ -38,14 +38,14 @@ export const getFeaturedStatus = async (req: Request, res: Response) => {
 // @route   POST /api/professionals/:id/featured-purchase
 export const initializeFeaturedPurchase = async (req: AuthRequest, res: Response) => {
   try {
-    const professionalId = req.params.id;
+    const lawyerProfileId = req.params.id;
     const userId = req.user?._id;
 
     if (!userId) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const profile = await ProfessionalProfile.findById(professionalId);
+    const profile = await LawyerProfile.findById(lawyerProfileId);
     if (!profile) {
       return res.status(404).json({ message: 'Professional not found' });
     }
@@ -66,17 +66,17 @@ export const initializeFeaturedPurchase = async (req: AuthRequest, res: Response
 
     // Initialize Paystack payment
     const paystack = getPaystackService();
-    const reference = `featured_${professionalId}_${Date.now()}`;
+    const reference = `featured_${lawyerProfileId}_${Date.now()}`;
 
     const initResponse = await paystack.initializeTransaction({
       email: req.user!.email!,
       amount: FEATURED_LISTING_FEE * 100, // Convert to kobo
       currency: 'NGN',
       reference,
-      callback_url: `${process.env.FRONTEND_URL}/dashboard/professional?featuredPurchased=${professionalId}`,
+      callback_url: `${process.env.FRONTEND_URL}/dashboard/professional?featuredPurchased=${lawyerProfileId}`,
       metadata: {
         type: 'featured',
-        professionalId: professionalId.toString(),
+        lawyerProfileId: lawyerProfileId.toString(),
         userId: userId.toString(),
       },
     });
@@ -100,14 +100,14 @@ export const initializeFeaturedPurchase = async (req: AuthRequest, res: Response
 // @route   POST /api/professionals/:id/featured-verify
 export const verifyFeaturedPurchase = async (req: AuthRequest, res: Response) => {
   try {
-    const professionalId = req.params.id;
+    const lawyerProfileId = req.params.id;
     const { reference } = req.body;
 
     if (!reference) {
       return res.status(400).json({ message: 'Reference is required' });
     }
 
-    const profile = await ProfessionalProfile.findById(professionalId);
+    const profile = await LawyerProfile.findById(lawyerProfileId);
     if (!profile) {
       return res.status(404).json({ message: 'Professional not found' });
     }
@@ -143,7 +143,7 @@ export const verifyFeaturedPurchase = async (req: AuthRequest, res: Response) =>
       paystackRef: reference,
       status: 'completed',
       metadata: {
-        professionalId: professionalId.toString(),
+        lawyerProfileId: lawyerProfileId.toString(),
         startDate,
         endDate,
       },

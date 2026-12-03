@@ -366,7 +366,7 @@ class ApiClient {
       consultationFee?: number;
       subscription?: { plan: string; status: string; startDate?: string; endDate?: string };
       category?: {
-        _id: string;
+        _id?: string;
         key: string;
         label: string;
         specializations?: string[];
@@ -407,13 +407,8 @@ class ApiClient {
     return this.getProfessionalAvailability(id, date);
   }
 
-  updateProfessionalProfile(data: unknown) {
-    return this.request<{ profile: unknown }>('/professionals/profile', { method: 'PUT', body: data });
-  }
-
-  // Legacy alias
   updateLawyerProfile(data: unknown) {
-    return this.updateProfessionalProfile(data);
+    return this.request<{ profile: unknown }>('/professionals/profile', { method: 'PUT', body: data });
   }
 
   submitProfessionalVerification(data: {
@@ -859,11 +854,10 @@ class ApiClient {
     return this.verifyProfessional(id, status as 'verified' | 'rejected');
   }
 
-  getProfessionalProfile(id: string) {
+  getAdminLawyerProfile(id: string) {
     return this.request<{ professional: unknown }>(`/admin/professionals/${id}`);
   }
 
-  // Legacy alias
   getLawyerProfile(id: string) {
     return this.request<{
       _id: string;
@@ -1023,10 +1017,10 @@ class ApiClient {
       _id: string;
       name: string;
       ownerId: string;
-      professionalProfileId: string;
+      lawyerProfileId: string;
       members: Array<{
         userId: string;
-        professionalProfileId: string;
+        lawyerProfileId: string;
         role: 'owner' | 'admin' | 'member';
         joinedAt: string;
       }>;
@@ -1035,11 +1029,11 @@ class ApiClient {
     }> }>('/firms/mine');
   }
 
-  createFirm(data: { name: string; professionalProfileId: string }) {
+  createFirm(data: { name: string; lawyerProfileId: string }) {
     return this.request<{ firm: unknown }>('/firms', { method: 'POST', body: data });
   }
 
-  inviteFirmMember(firmId: string, data: { userId: string; professionalProfileId: string }) {
+  inviteFirmMember(firmId: string, data: { userId: string; lawyerProfileId: string }) {
     return this.request<{ member: unknown }>(`/firms/${encodeURIComponent(firmId)}/members`, { method: 'POST', body: data });
   }
 

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
+import ProfessionalCategory from '../models/ProfessionalCategory';
 import Wallet from '../models/Wallet';
 import PayoutRequest from '../models/PayoutRequest';
 import { AuthRequest } from '../middleware/auth';
@@ -20,20 +21,30 @@ const getProfessionals = async (req: Request, res: Response) => {
     practiceArea,
   } = req.query;
 
-    // Build LawyerProfile query
     const lawyerQuery: any = { verificationStatus: 'verified' };
+    const filters: any[] = [];
 
-    // Category filter
     if (category) {
       const categoryKey = (category as string).trim().toLowerCase();
-      // Simple string match on category key - skip DB lookup for now
-      // to avoid missing model errors
+      const categoryRecord = await ProfessionalCategory.findOne({
+        key: categoryKey,
+        isActive: true,
+      }).select('_id key label');
+      if (!categoryRecord) {
+        return res.status(400).json({ message: 'Unknown professional category' });
+      }
+      lawyerQuery.category = categoryRecord._id;
     }
 
-    // Practice area filter
     if (specialization || (practiceArea as string | undefined)) {
       const pa = practiceArea || specialization;
-      lawyerQuery.practiceAreas = { $in: [pa] as any };
+      filters.push({
+        $or: [
+          { specialization: pa },
+          { practiceAreas: { $in: [pa] as any } },
+          { 'categoryData.practiceAreas': { $in: [pa] as any } },
+        ],
+      });
     }
 
     // Location filters
@@ -56,24 +67,34 @@ const getProfessionals = async (req: Request, res: Response) => {
       }
     }
 
-    // Name search: match against user name, practiceAreas, or otherNames
     const nameFilter = name && (name as string).trim();
     if (nameFilter) {
-      lawyerQuery.$or = [
-        { 'userId.firstName': { $regex: nameFilter, $options: 'i' } },
-        { 'userId.lastName': { $regex: nameFilter, $options: 'i' } },
-        { practiceAreas: { $regex: nameFilter, $options: 'i' } },
-        { otherNames: { $regex: nameFilter, $options: 'i' } },
-      ];
+      const matchingUserIds = await User.find({
+        $or: [
+          { firstName: { $regex: nameFilter, $options: 'i' } },
+          { lastName: { $regex: nameFilter, $options: 'i' } },
+        ],
+      }).distinct('_id');
+      filters.push({
+        $or: [
+          { userId: { $in: matchingUserIds } },
+          { specialization: { $regex: nameFilter, $options: 'i' } },
+          { practiceAreas: { $regex: nameFilter, $options: 'i' } },
+          { otherNames: { $regex: nameFilter, $options: 'i' } },
+        ],
+      });
     }
 
-    // Fetch lawyer profiles
+    if (filters.length) {
+      lawyerQuery.$and = filters;
+    }
+
     const lawyerProfiles = await LawyerProfile.find(lawyerQuery)
       .populate('userId', 'firstName lastName email avatar phone')
+      .populate('category', 'key label')
       .sort({ 'featuredListing.isActive': -1, rating: -1 })
       .limit(100);
 
-    // Transform to consistent format for frontend
     const transformed = lawyerProfiles.map((l: any) => {
       const obj = l.toObject ? l.toObject() : l;
       const categoryData = obj.categoryData || {};
@@ -101,9 +122,8 @@ const getProfessionals = async (req: Request, res: Response) => {
         availableFrom: obj.availableFrom || '9:00 AM',
         availableTo: obj.availableTo || '5:00 PM',
         subscription: obj.subscription || undefined,
-        category: obj.category
-          ? { key: (obj.category as any).toString(), label: '' }
-          : undefined,
+        fractionalGC: obj.fractionalGC || undefined,
+        category: obj.category || null,
         source: 'lawyer',
       };
     });
@@ -118,10 +138,9 @@ const getProfessionals = async (req: Request, res: Response) => {
 // @route   GET /api/professionals/:id
 const getProfessionalById = async (req: Request, res: Response) => {
   try {
-    const lawyer = await LawyerProfile.findById(req.params.id).populate(
-      'userId',
-      'firstName lastName email avatar phone'
-    );
+    const lawyer = await LawyerProfile.findById(req.params.id)
+      .populate('userId', 'firstName lastName email avatar phone')
+      .populate('category', 'key label');
 
     if (!lawyer) {
       return res.status(404).json({ message: 'Lawyer not found' });
@@ -131,7 +150,7 @@ const getProfessionalById = async (req: Request, res: Response) => {
       _id: lawyer._id,
       userId: lawyer.userId,
       photo: lawyer.photo || '',
-      specialization: lawyer.practiceAreas?.[0] || '',
+      specialization: lawyer.specialization || lawyer.practiceAreas?.[0] || '',
       practiceAreas: lawyer.practiceAreas || [],
       bio: lawyer.bio || '',
       officeAddress: lawyer.officeAddress || '',
@@ -150,14 +169,16 @@ const getProfessionalById = async (req: Request, res: Response) => {
       availableFrom: lawyer.availableFrom || '9:00 AM',
       availableTo: lawyer.availableTo || '5:00 PM',
       subscription: lawyer.subscription || undefined,
+      fractionalGC: lawyer.fractionalGC || undefined,
       categoryData: {
-        barNumber: lawyer.barNumber || '',
-        stateOfCall: lawyer.stateOfCall || '',
-        yearOfCall: lawyer.yearOfCall || 0,
+        ...(lawyer.categoryData || {}),
+        barNumber: lawyer.barNumber || lawyer.categoryData?.barNumber || '',
+        stateOfCall: lawyer.stateOfCall || lawyer.categoryData?.stateOfCall || '',
+        yearOfCall: lawyer.yearOfCall || lawyer.categoryData?.yearOfCall || 0,
       },
-      category: undefined,
+      category: lawyer.category || null,
       source: 'lawyer',
-      featuredListing: { isActive: false },
+      featuredListing: lawyer.featuredListing || { isActive: false },
     });
   } catch (error: any) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -174,7 +195,10 @@ const updateProfile = async (req: AuthRequest, res: Response) => {
     }
 
     const { profileId } = req.body;
-    let profile = await LawyerProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({
+      userId,
+      ...(profileId ? { _id: profileId } : {}),
+    });
     if (!profile) {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }
@@ -184,6 +208,8 @@ const updateProfile = async (req: AuthRequest, res: Response) => {
       'stateOfCall',
       'yearOfCall',
       'practiceAreas',
+      'specialization',
+      'categoryData',
       'bio',
       'officeAddress',
       'city',
@@ -201,6 +227,7 @@ const updateProfile = async (req: AuthRequest, res: Response) => {
       'bankName',
       'otherNames',
       'services',
+      'fractionalGC',
       'requireApproval',
       'phone',
     ];

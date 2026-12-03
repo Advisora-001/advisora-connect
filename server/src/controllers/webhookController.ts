@@ -1,13 +1,12 @@
 import { Request, Response } from 'express';
-import mongoose from 'mongoose';
+import mongoose, { FilterQuery } from 'mongoose';
 import Subscription from '../models/Subscription';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile, { ILawyerProfile } from '../models/LawyerProfile';
 import Lead from '../models/Lead';
 import Plan from '../models/Plan';
 import FractionalProposal from '../models/FractionalProposal';
 import Engagement from '../models/Engagement';
 import PaymentRecord from '../models/PaymentRecord';
-import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
 import Wallet from '../models/Wallet';
 import Appointment from '../models/Appointment';
@@ -306,8 +305,20 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
     const endDate = new Date();
     endDate.setDate(endDate.getDate() + 30);
 
-    await ProfessionalProfile.findOneAndUpdate(
-      { userId: metadata.userId },
+    const externalProfileId = metadata.lawyerProfileId || metadata.professionalId;
+    const profileQuery: FilterQuery<ILawyerProfile> = { userId: metadata.userId };
+    if (externalProfileId) {
+      if (typeof externalProfileId !== 'string' || !mongoose.Types.ObjectId.isValid(externalProfileId)) {
+        throw new Error('Featured listing payment includes an invalid lawyer profile ID.');
+      }
+      profileQuery.$or = [
+        { _id: externalProfileId },
+        { legacyProfessionalProfileIds: externalProfileId },
+      ];
+    }
+
+    const featuredProfile = await LawyerProfile.findOneAndUpdate(
+      profileQuery,
       {
         $set: {
           'featuredListing.isActive': true,
@@ -315,8 +326,12 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
           'featuredListing.endDate': endDate,
           'featuredListing.paystackReference': metadata.reference,
         },
-      }
+      },
+      { new: true }
     );
+    if (!featuredProfile) {
+      throw new Error('Lawyer profile for featured listing payment was not found.');
+    }
 
     await PaymentRecord.create({
       userId: metadata.userId as string,
@@ -326,7 +341,7 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
       lawyerAmount: 0,
       paystackRef: reference,
       status: 'completed',
-      metadata: { professionalId: metadata.professionalId, startDate, endDate },
+      metadata: { lawyerProfileId: featuredProfile._id.toString(), startDate, endDate },
     });
 
     await createNotification(
@@ -465,7 +480,7 @@ async function handleSubscriptionCreate(event: PaystackWebhookEvent) {
   });
 
   // Update professional profile
-  await ProfessionalProfile.findOneAndUpdate(
+  await LawyerProfile.findOneAndUpdate(
     { userId },
     {
       $set: {
@@ -500,7 +515,7 @@ async function handleSubscriptionActivate(event: PaystackWebhookEvent) {
   // Update professional profile
   const subscription = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
   if (subscription) {
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId: subscription.userId },
       { $set: { 'subscription.status': 'active' } }
     );
@@ -545,7 +560,7 @@ async function handleSubscriptionChargeSuccess(event: PaystackWebhookEvent) {
 
   // Update professional profile end date
   if (sub) {
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId: sub.userId },
       { $set: { 'subscription.endDate': new Date(nextPaymentDate) } }
     );
@@ -573,7 +588,7 @@ async function handleSubscriptionChargeFailed(event: PaystackWebhookEvent) {
   // Update professional profile
   const subscription = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
   if (subscription) {
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId: subscription.userId },
       { $set: { 'subscription.status': 'past_due' } }
     );
@@ -604,7 +619,7 @@ async function handleSubscriptionCancel(event: PaystackWebhookEvent) {
 
   const subscription = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
   if (subscription) {
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId: subscription.userId },
       { $set: { 'subscription.status': 'cancelled' } }
     );
@@ -622,7 +637,7 @@ async function handleSubscriptionExpire(event: PaystackWebhookEvent) {
 
   const subscription = await Subscription.findOne({ paystackSubscriptionCode: subscriptionCode });
   if (subscription) {
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId: subscription.userId },
       { $set: { 'subscription.status': 'expired' } }
     );

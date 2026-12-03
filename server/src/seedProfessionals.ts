@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './models/User';
-import ProfessionalProfile from './models/ProfessionalProfile';
+import LawyerProfile from './models/LawyerProfile';
 import ProfessionalCategory from './models/ProfessionalCategory';
 import Plan from './models/Plan';
 import Subscription from './models/Subscription';
@@ -216,14 +216,14 @@ const seedProfessionals = async () => {
       }
 
       // Check if professional profile exists
-      let profile = await ProfessionalProfile.findOne({ userId: user._id });
+      let profile = await LawyerProfile.findOne({ userId: user._id });
 
       if (!profile) {
         const profileData = {
           ...lawyerData.profile,
           userId: user._id,
         };
-        profile = await ProfessionalProfile.create(profileData);
+        profile = await LawyerProfile.create(profileData);
         console.log(`✅ Created professional profile for ${lawyerData.firstName} ${lawyerData.lastName}`);
       } else {
         console.log(`⚠️ Profile exists for ${lawyerData.firstName} ${lawyerData.lastName}`);

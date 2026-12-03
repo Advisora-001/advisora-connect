@@ -333,7 +333,7 @@ export default function FirmSettingsPage() {
 
   const [activeTab, setActiveTab] = useState<string>("members");
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ email: '', professionalProfileId: '' });
+  const [inviteForm, setInviteForm] = useState({ email: '', lawyerProfileId: '' });
 
   const { data: firm, isLoading: firmLoading, refetch: refetchFirm } = useFirm(firmId, !!firmId);
   const { data: membersData, isLoading: membersLoading, refetch: refetchMembers } = useFirmMembers(firmId, !!firmId);
@@ -388,18 +388,18 @@ export default function FirmSettingsPage() {
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteForm.email || !inviteForm.professionalProfileId) return;
+    if (!inviteForm.email || !inviteForm.lawyerProfileId) return;
 
     try {
       await inviteMemberMutation.mutateAsync({
         firmId,
         data: {
-          userId: inviteForm.professionalProfileId,
-          professionalProfileId: inviteForm.professionalProfileId,
+          userId: inviteForm.lawyerProfileId,
+          lawyerProfileId: inviteForm.lawyerProfileId,
         }
       });
       setShowInviteModal(false);
-      setInviteForm({ email: '', professionalProfileId: '' });
+      setInviteForm({ email: '', lawyerProfileId: '' });
       refetchMembers();
     } catch (error: any) {
       // Error handled by mutation
@@ -511,7 +511,7 @@ export default function FirmSettingsPage() {
           <Input label="Email" value={inviteForm.email} onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })} type="email" placeholder="lawyer@email.com" required />
           <div>
             <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Select Professional Profile *</label>
-            <Select value={inviteForm.professionalProfileId} onChange={(e) => setInviteForm({ ...inviteForm, professionalProfileId: e.target.value })} required options={professional ? [{ value: professional._id, label: professional.userId?.firstName + ' ' + professional.userId?.lastName + ' - ' + (professional.specialization || 'Lawyer') }] : []} placeholder="Select profile" />
+            <Select value={inviteForm.lawyerProfileId} onChange={(e) => setInviteForm({ ...inviteForm, lawyerProfileId: e.target.value })} required options={professional ? [{ value: professional._id, label: professional.userId?.firstName + ' ' + professional.userId?.lastName + ' - ' + (professional.specialization || 'Lawyer') }] : []} placeholder="Select profile" />
           </div>
           <div className="flex gap-3 pt-4">
             <Button type="button" variant="outline" onClick={() => setShowInviteModal(false)} className="flex-1">Cancel</Button>

@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IFirmMember extends Document {
   firmId: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
-  professionalProfileId: mongoose.Types.ObjectId;
+  lawyerProfileId: mongoose.Types.ObjectId;
   role: 'owner' | 'admin' | 'member';
   invitedBy?: mongoose.Types.ObjectId;
   inviteToken?: string;
@@ -18,9 +18,9 @@ const firmMemberSchema = new Schema<IFirmMember>(
   {
     firmId: { type: Schema.Types.ObjectId, ref: 'Firm', required: true, index: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    professionalProfileId: {
+    lawyerProfileId: {
       type: Schema.Types.ObjectId,
-      ref: 'ProfessionalProfile',
+      ref: 'LawyerProfile',
       required: true,
     },
     role: {

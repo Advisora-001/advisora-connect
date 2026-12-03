@@ -133,7 +133,7 @@ export const CreateCategoryRequestSchema = z.object({
 export type CreateCategoryRequest = z.infer<typeof CreateCategoryRequestSchema>;
 
 // ============================================
-// Professional Profile Types
+// Lawyer Profile Types
 // ============================================
 
 export const ServiceSchema = z.object({
@@ -143,12 +143,44 @@ export const ServiceSchema = z.object({
   type: z.enum(['video', 'audio', 'in-person']),
 });
 
-export const ProfessionalProfileSchema = z.object({
+export const FractionalGCSchema = z.object({
+  isAvailable: z.boolean(),
+  monthlyRetainerMin: z.number().nonnegative(),
+  monthlyRetainerMax: z.number().nonnegative(),
+  hoursPerMonth: z.number().int().nonnegative(),
+  industries: z.array(z.string()),
+  companyStages: z.array(z.string()),
+  engagementTypes: z.array(z.string()),
+  scopeOfWork: z.array(z.string()),
+  minimumEngagementMonths: z.number().int().positive(),
+  autoRenew: z.boolean(),
+});
+
+export const LawyerProfileSchema = z.object({
   _id: ObjectIdSchema,
-  userId: ObjectIdSchema,
-  category: ProfessionalCategorySchema.extend({ _id: ObjectIdSchema }).optional(),
+  userId: z.union([
+    ObjectIdSchema,
+    z.object({
+      _id: ObjectIdSchema,
+      firstName: z.string(),
+      lastName: z.string(),
+      email: z.string().optional(),
+      avatar: z.string().optional(),
+      phone: z.string().optional(),
+    }).passthrough(),
+  ]),
+  category: z.union([
+    ObjectIdSchema,
+    z.object({ _id: ObjectIdSchema, key: z.string(), label: z.string() }).passthrough(),
+  ]).optional().nullable(),
   specialization: z.string().optional(),
   photo: z.string().optional(),
+  otherNames: z.string().optional(),
+  barNumber: z.string().optional(),
+  stateOfCall: z.string().optional(),
+  yearOfCall: z.number().int().optional(),
+  practiceAreas: z.array(z.string()).optional(),
+  specializations: z.array(z.string()).optional(),
   bio: z.string().optional(),
   officeAddress: z.string().optional(),
   city: z.string().optional(),
@@ -158,8 +190,20 @@ export const ProfessionalProfileSchema = z.object({
   verificationStatus: z.enum(['pending', 'verified', 'rejected']),
   verificationBadge: z.boolean(),
   verificationDocs: z.array(z.string()),
+  subscription: z.object({
+    plan: z.string().optional(),
+    status: z.string().optional(),
+    startDate: ISODateStringSchema.optional(),
+    endDate: ISODateStringSchema.optional(),
+  }).optional(),
+  featuredListing: z.object({
+    isActive: z.boolean(),
+    startDate: ISODateStringSchema.optional(),
+    endDate: ISODateStringSchema.optional(),
+  }).optional(),
   rating: z.number().min(0).max(5),
   reviewCount: z.number().int().nonnegative(),
+  consultationFee: z.number().nonnegative().optional(),
   isAvailable: z.boolean(),
   availableDays: z.array(z.string()),
   availableHours: z.string().optional(),
@@ -179,37 +223,18 @@ export const ProfessionalProfileSchema = z.object({
     noDisciplinaryAction: z.boolean(),
     declaredAt: ISODateStringSchema.optional(),
   }).optional(),
-  categoryData: z.record(z.string()).optional(),
-  // Fractional GC fields
-  fractionalGC: z.object({
-    isAvailable: z.boolean(),
-    monthlyRetainerMin: z.number().nonnegative(),
-    monthlyRetainerMax: z.number().nonnegative(),
-    hoursPerMonth: z.number().int().nonnegative(),
-    industries: z.array(z.string()),
-    companyStages: z.array(z.string()),
-    engagementTypes: z.array(z.string()),
-    scopeOfWork: z.array(z.string()),
-    minimumEngagementMonths: z.number().int().positive(),
-    autoRenew: z.boolean(),
-  }).optional(),
-  // Legacy fields for backward compatibility with lawyer-specific data
-  practiceAreas: z.array(z.string()).optional(),
-  specializations: z.array(z.string()).optional(),
-  consultationFee: z.number().nonnegative().optional(),
-  subscription: z.object({
-    plan: z.string().optional(),
-    status: z.string().optional(),
-    startDate: ISODateStringSchema.optional(),
-    endDate: ISODateStringSchema.optional(),
-  }).optional(),
+  categoryData: z.record(z.unknown()).optional(),
+  fractionalGC: FractionalGCSchema.optional(),
+  firm: ObjectIdSchema.optional(),
+  firmRole: z.enum(['owner', 'admin', 'member']).optional(),
+  firmStatus: z.enum(['invited', 'active', 'removed']).optional(),
   createdAt: ISODateStringSchema,
   updatedAt: ISODateStringSchema,
-});
+}).passthrough();
 
-export type ProfessionalProfile = z.infer<typeof ProfessionalProfileSchema>;
+export type LawyerProfile = z.infer<typeof LawyerProfileSchema>;
 
-export const UpdateProfileRequestSchema = ProfessionalProfileSchema.partial().omit({
+export const UpdateProfileRequestSchema = LawyerProfileSchema.partial().omit({
   _id: true,
   userId: true,
   category: true,
@@ -235,67 +260,6 @@ export const VerificationSubmitSchema = z.object({
 });
 
 export type VerificationSubmit = z.infer<typeof VerificationSubmitSchema>;
-
-// ============================================
-// Lawyer Profile (Legacy - for backward compatibility)
-// ============================================
-
-export const LawyerProfileSchema = z.object({
-  _id: ObjectIdSchema,
-  userId: ObjectIdSchema,
-  otherNames: z.string().optional(),
-  photo: z.string().optional(),
-  barNumber: z.string().optional(),
-  stateOfCall: z.string().optional(),
-  yearOfCall: z.number().int().optional(),
-  practiceAreas: z.array(z.string()),
-  bio: z.string().optional(),
-  officeAddress: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  languages: z.array(z.string()),
-  yearsOfExperience: z.number().int().optional(),
-  verificationStatus: z.enum(['pending', 'verified', 'rejected']),
-  verificationBadge: z.boolean(),
-  verificationDocs: z.array(z.string()),
-  subscription: z.object({
-    plan: z.enum(['basic', 'professional', 'premium']),
-    status: z.enum(['active', 'expired', 'cancelled']),
-    startDate: ISODateStringSchema.optional(),
-    endDate: ISODateStringSchema.optional(),
-  }).optional(),
-  featuredListing: z.object({
-    isActive: z.boolean(),
-    startDate: ISODateStringSchema.optional(),
-    endDate: ISODateStringSchema.optional(),
-  }).optional(),
-  rating: z.number().min(0).max(5),
-  reviewCount: z.number().int().nonnegative(),
-  consultationFee: z.number().nonnegative(),
-  isAvailable: z.boolean(),
-  availableDays: z.array(z.string()),
-  availableHours: z.string().optional(),
-  availableFrom: z.string().optional(),
-  availableTo: z.string().optional(),
-  onboardingAgreementAccepted: z.boolean(),
-  onboardingAgreementAcceptedAt: ISODateStringSchema.optional(),
-  accountName: z.string().optional(),
-  accountNumber: z.string().optional(),
-  bankName: z.string().optional(),
-  phone: z.string().optional(),
-  services: z.array(ServiceSchema),
-  requireApproval: z.boolean(),
-  declaration: z.object({
-    informationAccurate: z.boolean(),
-    qualifiedToPractise: z.boolean(),
-    noDisciplinaryAction: z.boolean(),
-    declaredAt: ISODateStringSchema.optional(),
-  }).optional(),
-  createdAt: ISODateStringSchema,
-  updatedAt: ISODateStringSchema,
-});
-
-export type LawyerProfile = z.infer<typeof LawyerProfileSchema>;
 
 // ============================================
 // Lawyer Search & Listings
@@ -339,6 +303,7 @@ export const LawyerListItemSchema = z.object({
     plan: z.string(),
     status: z.string(),
   }).optional(),
+  fractionalGC: FractionalGCSchema.optional(),
   category: z.object({
     key: z.string(),
     label: z.string(),
@@ -982,10 +947,10 @@ export const FirmSchema = z.object({
   _id: ObjectIdSchema,
   name: z.string(),
   ownerId: ObjectIdSchema,
-  professionalProfileId: ObjectIdSchema,
+  lawyerProfileId: ObjectIdSchema,
   members: z.array(z.object({
     userId: ObjectIdSchema,
-    professionalProfileId: ObjectIdSchema,
+    lawyerProfileId: ObjectIdSchema,
     role: z.enum(['owner', 'admin', 'member']),
     joinedAt: ISODateStringSchema,
   })),
@@ -997,14 +962,14 @@ export type Firm = z.infer<typeof FirmSchema>;
 
 export const CreateFirmRequestSchema = z.object({
   name: z.string().min(1).max(100),
-  professionalProfileId: ObjectIdSchema,
+  lawyerProfileId: ObjectIdSchema,
 });
 
 export type CreateFirmRequest = z.infer<typeof CreateFirmRequestSchema>;
 
 export const InviteFirmMemberRequestSchema = z.object({
   userId: ObjectIdSchema,
-  professionalProfileId: ObjectIdSchema,
+  lawyerProfileId: ObjectIdSchema,
 });
 
 export type InviteFirmMemberRequest = z.infer<typeof InviteFirmMemberRequestSchema>;

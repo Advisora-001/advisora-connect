@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './models/User';
-import ProfessionalProfile from './models/ProfessionalProfile';
+import LawyerProfile from './models/LawyerProfile';
 import ProfessionalCategory from './models/ProfessionalCategory';
 import Plan from './models/Plan';
 import Subscription from './models/Subscription';
@@ -36,9 +36,9 @@ const diagnose = async () => {
       console.log(`  - ${p.name} (${p.key}) | Free: ${p.isFree} | Listing: ${p.entitlements?.listing} | Search: ${p.entitlements?.searchVisibility} | ID: ${p._id}`);
     });
 
-    // 3. Check ProfessionalProfiles
-    console.log('\n=== ProfessionalProfiles ===');
-    const allProfiles = await ProfessionalProfile.find({}).populate('userId', 'firstName lastName email role isVerified isActive').lean();
+    // 3. Check LawyerProfiles
+    console.log('\n=== LawyerProfiles ===');
+    const allProfiles = await LawyerProfile.find({}).populate('userId', 'firstName lastName email role isVerified isActive').lean();
     console.log(`Total profiles: ${allProfiles.length}`);
 
     const verifiedProfiles = allProfiles.filter(p => p.verificationStatus === 'verified');
@@ -84,7 +84,7 @@ const diagnose = async () => {
     console.log('\n=== Simulated getProfessionals Query ===');
     if (legalCategory) {
       const query = { verificationStatus: 'verified', category: legalCategory._id };
-      const candidates = await ProfessionalProfile.find(query)
+      const candidates = await LawyerProfile.find(query)
         .populate('userId', 'firstName lastName email avatar phone')
         .populate('category', 'key label')
         .sort({ 'featuredListing.isActive': -1, rating: -1 })

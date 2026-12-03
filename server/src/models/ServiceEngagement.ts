@@ -1,7 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IServiceEngagement extends Document {
-  professionalId: mongoose.Types.ObjectId;
+  lawyerProfileId: mongoose.Types.ObjectId;
   clientId: mongoose.Types.ObjectId;
   category: mongoose.Types.ObjectId;
   serviceType: string;
@@ -21,9 +21,9 @@ export interface IServiceEngagement extends Document {
 
 const serviceEngagementSchema = new Schema<IServiceEngagement>(
   {
-    professionalId: {
+    lawyerProfileId: {
       type: Schema.Types.ObjectId,
-      ref: 'ProfessionalProfile',
+      ref: 'LawyerProfile',
       required: true,
       index: true,
     },

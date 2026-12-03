@@ -4,18 +4,18 @@ import { AuthRequest } from '../middleware/auth';
 import Firm from '../models/Firm';
 import FirmMember from '../models/FirmMember';
 import Plan from '../models/Plan';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
 import { sendEmail } from '../services/email';
 
 const createFirm = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?._id;
-    const { name, professionalProfileId, planKey } = req.body;
-    if (!userId || !name?.trim() || !professionalProfileId) {
+    const { name, lawyerProfileId, planKey } = req.body;
+    if (!userId || !name?.trim() || !lawyerProfileId) {
       return res.status(400).json({ message: 'Firm name and owner professional profile are required' });
     }
-    const profile = await ProfessionalProfile.findOne({ _id: professionalProfileId, userId });
+    const profile = await LawyerProfile.findOne({ _id: lawyerProfileId, userId });
     if (!profile) {
       return res.status(403).json({ message: 'The selected professional profile is not yours' });
     }
@@ -34,7 +34,7 @@ const createFirm = async (req: AuthRequest, res: Response) => {
     await FirmMember.create({
       firmId: firm._id,
       userId,
-      professionalProfileId: profile._id,
+      lawyerProfileId: profile._id,
       role: 'owner',
       status: 'active',
       acceptedAt: new Date(),
@@ -61,13 +61,13 @@ const getMyFirms = async (req: AuthRequest, res: Response) => {
 const inviteFirmMember = async (req: AuthRequest, res: Response) => {
   try {
     const { firmId } = req.params;
-    const { userId, professionalProfileId } = req.body;
+    const { userId, lawyerProfileId } = req.body;
     const firm = await Firm.findOne({ _id: firmId, adminId: req.user?._id, status: 'active' }).populate('plan');
     if (!firm) return res.status(404).json({ message: 'Firm not found' });
 
     const [user, profile, existing] = await Promise.all([
       User.findById(userId),
-      ProfessionalProfile.findOne({ _id: professionalProfileId, userId }),
+      LawyerProfile.findOne({ _id: lawyerProfileId, userId }),
       FirmMember.findOne({ firmId, userId }),
     ]);
     if (!user || !profile) return res.status(404).json({ message: 'User professional profile not found' });
@@ -84,7 +84,7 @@ const inviteFirmMember = async (req: AuthRequest, res: Response) => {
 
     const token = crypto.randomBytes(32).toString('hex');
     const invitation = {
-      professionalProfileId: profile._id,
+      lawyerProfileId: profile._id,
       role: 'member' as const,
       invitedBy: req.user?._id,
       inviteToken: crypto.createHash('sha256').update(token).digest('hex'),

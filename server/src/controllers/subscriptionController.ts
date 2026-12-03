@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import User from '../models/User';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import Subscription from '../models/Subscription';
 import Plan from '../models/Plan';
 import Lead from '../models/Lead';
@@ -245,7 +245,7 @@ export const verifySubscription = async (req: Request, res: Response) => {
     }
 
     // Update user's professional profile with subscription info
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId },
       {
         $set: {
@@ -329,7 +329,7 @@ export const cancelSubscription = async (req: AuthRequest, res: Response) => {
     await subscription.save();
 
     // Update professional profile
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId },
       { $set: { 'subscription.status': 'cancelled' } }
     );
@@ -371,7 +371,7 @@ export const reactivateSubscription = async (req: AuthRequest, res: Response) =>
     subscription.cancelAtPeriodEnd = false;
     await subscription.save();
 
-    await ProfessionalProfile.findOneAndUpdate(
+    await LawyerProfile.findOneAndUpdate(
       { userId },
       { $set: { 'subscription.status': 'active' } }
     );
@@ -447,7 +447,7 @@ export const getSubscriptionUsage = async (req: AuthRequest, res: Response) => {
     }
 
     const plan = subscription.planId as any;
-    const profile = await ProfessionalProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({ userId });
 
     // Calculate current usage
     const enquiriesThisMonth = await Lead.countDocuments({
@@ -455,7 +455,7 @@ export const getSubscriptionUsage = async (req: AuthRequest, res: Response) => {
       createdAt: { $gte: new Date(new Date().setDate(1)) } // Start of current month
     });
 
-    const profilesCount = await ProfessionalProfile.countDocuments({ userId });
+    const profilesCount = await LawyerProfile.countDocuments({ userId });
 
     res.json({
       subscription: subscription.toObject(),

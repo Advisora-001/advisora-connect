@@ -81,7 +81,7 @@ const engagementSchema = new Schema<IEngagement>(
   {
     // References
     proposalId: { type: Schema.Types.ObjectId, ref: 'FractionalProposal', required: true },
-    lawyerId: { type: Schema.Types.ObjectId, ref: 'ProfessionalProfile', required: true, index: true },
+    lawyerId: { type: Schema.Types.ObjectId, ref: 'LawyerProfile', required: true, index: true },
     clientId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     leadId: { type: Schema.Types.ObjectId, ref: 'Lead', required: true },
     subscriptionId: { type: Schema.Types.ObjectId, ref: 'Subscription', required: true },

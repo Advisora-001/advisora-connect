@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateProfessionalProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
+import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateLawyerProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
 import { useFeaturedListingStatus, usePurchaseFeaturedListing } from "@/hooks/useFeaturedListing";
 import { usePublicJobPosts, useMyProposals, useSubmitProposal } from "@/hooks/useJobPosts";
 import { LeadUnlockCard, FeaturedListingCard } from "@/components/LeadUnlockCard";
@@ -54,7 +54,7 @@ export default function ProfessionalDashboard() {
   const { mutate: submitProposal, isPending: isSubmittingProposal } = useSubmitProposal();
 
   // Mutations
-  const updateProfileMutation = useUpdateProfessionalProfile();
+  const updateProfileMutation = useUpdateLawyerProfile();
   const uploadPhotoMutation = useUploadPhoto();
   const acceptOnboardingMutation = useAcceptOnboardingAgreement();
   const submitDeclarationMutation = useSubmitDeclaration();
@@ -499,7 +499,9 @@ const handleSubmitVerification = async () => {
       return;
     }
     try {
-      const categoryId = typeof professional.category === 'object' ? professional.category._id : professional.category;
+      const categoryId = typeof professional.category === 'object'
+        ? professional.category._id ?? professional.category.key
+        : professional.category;
       await submitVerificationMutation.mutateAsync({
         category: categoryId,
         specialization: professional.specialization,
@@ -887,7 +889,7 @@ const handleSubmitVerification = async () => {
                 </div>
 
                 {/* Fractional GC Configuration */}
-                {professional?.category?.key === 'legal' && (
+                {(user?.role === "lawyer" || professional?.category?.key === "legal") && (
                   <div className="p-4 bg-[#F0FDFA] border border-[#00A6A6]/20 rounded-lg">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 bg-[#00A6A6]/10 text-[#00A6A6] rounded-lg flex items-center justify-center text-xl font-bold">

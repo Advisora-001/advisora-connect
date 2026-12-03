@@ -536,7 +536,7 @@ export function LawyerOnboardingWizard() {
       setIsSubmitting(true);
       try {
         // Update profile
-        await api.updateProfessionalProfile({
+        await api.updateLawyerProfile({
           barNumber: data.barNumber,
           stateOfCall: data.stateOfCall,
           yearOfCall: data.yearOfCall,

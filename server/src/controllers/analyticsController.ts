@@ -4,7 +4,7 @@ import Engagement from '../models/Engagement';
 import FractionalProposal from '../models/FractionalProposal';
 import Lead from '../models/Lead';
 import User from '../models/User';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import Subscription from '../models/Subscription';
 
 // ============================================
@@ -15,7 +15,7 @@ import Subscription from '../models/Subscription';
 // @route   GET /api/analytics/lawyer
 export const getLawyerAnalytics = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -203,8 +203,8 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
       totalRevenue,
       thisMonthRevenue,
     ] = await Promise.all([
-      ProfessionalProfile.countDocuments({}),
-      ProfessionalProfile.countDocuments({ verificationStatus: 'verified' }),
+      LawyerProfile.countDocuments({}),
+      LawyerProfile.countDocuments({ verificationStatus: 'verified' }),
       User.countDocuments({ role: 'client' }),
       Engagement.countDocuments({}),
       Engagement.countDocuments({ status: 'active' }),
@@ -244,7 +244,7 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
     }
 
     // Lawyers by status
-    const lawyersByStatus = await ProfessionalProfile.aggregate([
+    const lawyersByStatus = await LawyerProfile.aggregate([
       { $group: { _id: '$verificationStatus', count: { $sum: 1 } } }
     ]);
 

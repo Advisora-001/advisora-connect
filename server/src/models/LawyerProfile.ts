@@ -2,6 +2,10 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ILawyerProfile extends Document {
   userId: mongoose.Types.ObjectId;
+  category?: mongoose.Types.ObjectId;
+  specialization?: string;
+  categoryData?: Record<string, any>;
+  legacyProfessionalProfileIds?: mongoose.Types.ObjectId[];
   otherNames?: string;
   photo?: string;
   barNumber?: string;
@@ -48,6 +52,18 @@ export interface ILawyerProfile extends Document {
     price: number;
     type: 'video' | 'audio' | 'in-person';
   }[];
+  fractionalGC?: {
+    isAvailable: boolean;
+    monthlyRetainerMin: number;
+    monthlyRetainerMax: number;
+    hoursPerMonth: number;
+    industries: string[];
+    companyStages: string[];
+    engagementTypes: string[];
+    scopeOfWork: string[];
+    minimumEngagementMonths: number;
+    autoRenew: boolean;
+  };
   requireApproval?: boolean;
   declaration?: {
     informationAccurate: boolean;
@@ -55,6 +71,9 @@ export interface ILawyerProfile extends Document {
     noDisciplinaryAction: boolean;
     declaredAt: Date;
   };
+  firm?: mongoose.Types.ObjectId;
+  firmRole?: 'owner' | 'admin' | 'member';
+  firmStatus?: 'invited' | 'active' | 'removed';
 }
 
 const lawyerProfileSchema = new Schema<ILawyerProfile>(
@@ -63,7 +82,13 @@ const lawyerProfileSchema = new Schema<ILawyerProfile>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true,
+    },
+    category: { type: Schema.Types.ObjectId, ref: 'ProfessionalCategory', index: true },
+    specialization: { type: String, default: '' },
+    categoryData: { type: Schema.Types.Mixed, default: {} },
+    legacyProfessionalProfileIds: {
+      type: [{ type: Schema.Types.ObjectId }],
+      select: false,
     },
     photo: { type: String, default: '' },
     otherNames: { type: String, default: '' },
@@ -123,6 +148,18 @@ const lawyerProfileSchema = new Schema<ILawyerProfile>(
       price: { type: Number },
       type: { type: String, enum: ['video', 'audio', 'in-person'], default: 'video' },
     }],
+    fractionalGC: {
+      isAvailable: { type: Boolean, default: false },
+      monthlyRetainerMin: { type: Number, default: 0 },
+      monthlyRetainerMax: { type: Number, default: 0 },
+      hoursPerMonth: { type: Number, default: 0 },
+      industries: { type: [{ type: String }], default: [] },
+      companyStages: { type: [{ type: String }], default: [] },
+      engagementTypes: { type: [{ type: String }], default: [] },
+      scopeOfWork: { type: [{ type: String }], default: [] },
+      minimumEngagementMonths: { type: Number, default: 3 },
+      autoRenew: { type: Boolean, default: true },
+    },
     requireApproval: { type: Boolean, default: true },
     declaration: {
       informationAccurate: { type: Boolean, default: false },
@@ -130,8 +167,13 @@ const lawyerProfileSchema = new Schema<ILawyerProfile>(
       noDisciplinaryAction: { type: Boolean, default: false },
       declaredAt: { type: Date },
     },
+    firm: { type: Schema.Types.ObjectId, ref: 'Firm', index: true },
+    firmRole: { type: String, enum: ['owner', 'admin', 'member'] },
+    firmStatus: { type: String, enum: ['invited', 'active', 'removed'] },
   },
   { timestamps: true }
 );
+
+lawyerProfileSchema.index({ userId: 1, category: 1 }, { unique: true });
 
 export default mongoose.model<ILawyerProfile>('LawyerProfile', lawyerProfileSchema);

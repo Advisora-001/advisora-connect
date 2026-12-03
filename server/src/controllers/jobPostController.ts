@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import JobPost from '../models/JobPost';
 import Proposal from '../models/Proposal';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import Lead from '../models/Lead';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
@@ -270,7 +270,7 @@ export const submitProposal = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ message: 'Only lawyers can submit proposals' });
     }
 
-    const profile = await ProfessionalProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({ userId });
     if (!profile) {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }
@@ -561,7 +561,7 @@ export const getMyProposals = async (req: AuthRequest, res: Response) => {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const profile = await ProfessionalProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({ userId });
     if (!profile) {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }

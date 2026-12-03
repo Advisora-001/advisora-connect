@@ -20,7 +20,7 @@ export interface IWallet extends Document {
 
 const walletSchema = new Schema<IWallet>(
   {
-    lawyerId: { type: Schema.Types.ObjectId, ref: 'ProfessionalProfile', required: true, unique: true },
+    lawyerId: { type: Schema.Types.ObjectId, ref: 'LawyerProfile', required: true, unique: true },
     balance: { type: Number, default: 0 },
     totalEarned: { type: Number, default: 0 },
     pendingBalance: { type: Number, default: 0 },

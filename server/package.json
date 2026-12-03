@@ -12,7 +12,7 @@
     "seed:plans": "ts-node src/seedPlans.ts",
     "seed:categories": "ts-node src/seedCategories.ts",
     "seed:professionals": "ts-node src/seedProfessionals.ts",
-    "migrate:lawyers": "ts-node src/migrateLawyers.ts",
+    "migrate:profiles": "ts-node src/scripts/migrateProfessionalProfilesToLawyerProfiles.ts",
     "diagnose:professionals": "ts-node src/diagnoseProfessionals.ts"
   },
   "keywords": [],

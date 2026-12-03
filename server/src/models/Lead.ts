@@ -77,7 +77,7 @@ const leadSchema = new Schema<ILead>(
     // Pay-per-lead fields
     paystackReference: { type: String },
     unlockedAt: { type: Date },
-    unlockedBy: { type: Schema.Types.ObjectId, ref: 'ProfessionalProfile' },
+    unlockedBy: { type: Schema.Types.ObjectId, ref: 'LawyerProfile' },
     clientName: { type: String, required: true },
     clientEmail: { type: String, required: true },
     clientPhone: { type: String },

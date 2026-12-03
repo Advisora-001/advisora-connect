@@ -2,7 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IFractionalProposal extends Document {
   // References
-  lawyerId: mongoose.Types.ObjectId;           // ProfessionalProfile of lawyer
+  lawyerId: mongoose.Types.ObjectId;           // LawyerProfile of lawyer
   clientId: mongoose.Types.ObjectId;           // User of client
   leadId?: mongoose.Types.ObjectId;            // Optional: linked lead
 
@@ -52,7 +52,7 @@ const fractionalProposalSchema = new Schema<IFractionalProposal>(
     // References
     lawyerId: {
       type: Schema.Types.ObjectId,
-      ref: 'ProfessionalProfile',
+      ref: 'LawyerProfile',
       required: true,
       index: true,
     },

@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import User from '../models/User';
 import LawyerProfile from '../models/LawyerProfile';
 import ProfessionalCategory from '../models/ProfessionalCategory';
-import ProfessionalProfile from '../models/ProfessionalProfile';
 import LegalDocument from '../models/LegalDocument';
 import LegalAcceptance from '../models/LegalAcceptance';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
@@ -116,20 +115,23 @@ const register = async (req: Request, res: Response) => {
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    // If registering with a category, create a ProfessionalProfile
+    // Store all service-provider profiles in LawyerProfile, regardless of category.
     const { category: categoryKey } = req.body;
     if (categoryKey) {
       const category = await ProfessionalCategory.findOne({ key: categoryKey, isActive: true });
       if (!category) {
         return res.status(400).json({ message: 'Invalid or inactive category key' });
       }
-      await ProfessionalProfile.create({
+      await LawyerProfile.create({
         userId: user._id,
         category: category._id,
       });
     } else if (role === 'lawyer') {
-      // Backward compatibility: create LawyerProfile for legacy lawyer registrations
-      await LawyerProfile.create({ userId: user._id });
+      const legalCategory = await ProfessionalCategory.findOne({ key: 'legal', isActive: true });
+      await LawyerProfile.create({
+        userId: user._id,
+        ...(legalCategory ? { category: legalCategory._id } : {}),
+      });
     }
 
     // Record legal document acceptances
@@ -283,8 +285,8 @@ const getMe = async (req: AuthRequest, res: Response) => {
     }
 
     let profile = null;
-    if (user.role === 'lawyer') {
-      profile = await LawyerProfile.findOne({ userId: user._id });
+    if (user.role === 'lawyer' || user.role === 'professional') {
+      profile = await LawyerProfile.findOne({ userId: user._id }).populate('category', 'key label');
     }
 
     res.json({ user, profile });

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import Lead from '../models/Lead';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import FractionalProposal from '../models/FractionalProposal';
 import User from '../models/User';
 import Subscription from '../models/Subscription';
@@ -40,7 +40,7 @@ export const requestFractionalGC = async (req: AuthRequest, res: Response) => {
     }
 
     // Check if lawyer exists and offers fractional GC
-    const lawyer = await ProfessionalProfile.findById(lawyerId);
+    const lawyer = await LawyerProfile.findById(lawyerId);
     if (!lawyer) {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
@@ -130,7 +130,7 @@ export const requestFractionalGC = async (req: AuthRequest, res: Response) => {
 // @route   GET /api/fractional/requests
 export const getFractionalRequests = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -154,7 +154,7 @@ export const getFractionalRequests = async (req: AuthRequest, res: Response) => 
 // @route   POST /api/fractional/proposals
 export const createFractionalProposal = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -648,7 +648,7 @@ export const rejectFractionalProposalWithEmail = async (req: AuthRequest, res: R
 // @route   GET /api/fractional/my-proposals
 export const getLawyerFractionalProposals = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -726,7 +726,7 @@ export const handleFractionalSubscriptionPayment = async (reference: string) => 
     try {
       const [client, lawyerProfile] = await Promise.all([
         User.findById(proposal.clientId),
-        ProfessionalProfile.findById(proposal.lawyerId).populate('userId'),
+        LawyerProfile.findById(proposal.lawyerId).populate('userId'),
       ]);
 
       if (client) {

@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import mongoose from 'mongoose';
 import Engagement from '../models/Engagement';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
 import { sendEmail } from '../services/email';
 import { createNotification } from './notificationController';
@@ -16,7 +16,7 @@ import { createNotification } from './notificationController';
 // @route   GET /api/engagements/my-engagements
 export const getLawyerEngagements = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -123,7 +123,7 @@ export const addHourEntry = async (req: AuthRequest, res: Response) => {
     }
 
     // Only lawyer can add hour entries
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile || engagement.lawyerId.toString() !== profile._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
@@ -282,7 +282,7 @@ export const renewEngagement = async (req: AuthRequest, res: Response) => {
     }
 
     // Only lawyer can manually renew
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile || engagement.lawyerId.toString() !== profile._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
@@ -330,7 +330,7 @@ export const renewEngagement = async (req: AuthRequest, res: Response) => {
 // @route   GET /api/engagements/stats
 export const getEngagementStats = async (req: AuthRequest, res: Response) => {
   try {
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile) {
       return res.status(404).json({ message: 'Professional profile not found' });
     }
@@ -538,7 +538,7 @@ export const requestRenewalConfirmation = async (req: AuthRequest, res: Response
     }
 
     // Only lawyer can request renewal
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id });
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
     if (!profile || engagement.lawyerId.toString() !== profile._id.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
@@ -554,7 +554,7 @@ export const requestRenewalConfirmation = async (req: AuthRequest, res: Response
     // Send renewal confirmation request to client
     try {
       const client = await User.findById(engagement.clientId);
-      const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+      const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
 
       if (client && lawyerProfile && (lawyerProfile as any).userId) {
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -633,7 +633,7 @@ export const confirmRenewal = async (req: AuthRequest, res: Response) => {
 
       // Notify lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           await createNotification(
             (lawyerProfile as any).userId.toString(),
@@ -659,7 +659,7 @@ export const confirmRenewal = async (req: AuthRequest, res: Response) => {
 
       // Notify lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           await createNotification(
             (lawyerProfile as any).userId.toString(),

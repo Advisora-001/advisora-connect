@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { getCloudinaryService, UPLOAD_PRESETS, UploadPresetKey, TransformationOptions } from '../services/cloudinary';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import Lead from '../models/Lead';
 
 /**
@@ -225,7 +225,7 @@ export const submitVerification = async (req: AuthRequest, res: Response) => {
     }
 
     // Update professional profile
-    const profile = await ProfessionalProfile.findOneAndUpdate(
+    const profile = await LawyerProfile.findOneAndUpdate(
       { userId: req.user?._id },
       {
         $set: {
@@ -293,7 +293,7 @@ export const getVerificationStatus = async (req: AuthRequest, res: Response) => 
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    const profile = await ProfessionalProfile.findOne({ userId: req.user?._id }).select(
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id }).select(
       'verificationStatus verificationDocs verificationBadge verificationDocs category specialization'
     );
 

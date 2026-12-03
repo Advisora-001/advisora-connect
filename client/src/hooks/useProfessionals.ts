@@ -62,11 +62,11 @@ export const useLawyerAvailability = useProfessionalAvailability;
 // Mutations
 // ============================================
 
-export function useUpdateProfessionalProfile() {
+export function useUpdateLawyerProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: unknown) => api.updateProfessionalProfile(data),
+    mutationFn: (data: unknown) => api.updateLawyerProfile(data),
     onSuccess: (updatedProfile, _variables, context) => {
       // Invalidate and refetch professional lists
       queryClient.invalidateQueries({ queryKey: professionalKeys.lists() });

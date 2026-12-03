@@ -1,4 +1,4 @@
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import Firm from '../models/Firm';
 import User from '../models/User';
 import Plan from '../models/Plan';
@@ -47,7 +47,7 @@ export async function getEffectivePlan(userId: string): Promise<{ plan: any; isA
     }
   }
 
-  const profile = await ProfessionalProfile.findOne({ userId }).lean();
+  const profile = await LawyerProfile.findOne({ userId }).lean();
   const basicPlan = await Plan.findOne({ key: 'basic', isActive: true }).lean();
   return { plan: basicPlan, isActive: Boolean(profile || membership || firm), isFree: true };
 }
@@ -82,7 +82,7 @@ export function getPlanEntitlements(plan: any): {
 }
 
 export async function canCreateProfile(userId: string): Promise<{ canCreate: boolean; currentCount: number; limit: number }> {
-  const currentCount = await ProfessionalProfile.countDocuments({ userId });
+  const currentCount = await LawyerProfile.countDocuments({ userId });
 
   const { plan } = await getEffectivePlan(userId);
   const limit = plan ? plan.limits?.maxProfiles ?? 1 : 1;
@@ -95,7 +95,7 @@ export async function canCreateProfile(userId: string): Promise<{ canCreate: boo
 }
 
 export async function canAddService(userId: string, profileId?: string): Promise<{ canAdd: boolean; currentCount: number; limit: number }> {
-  const profile = await ProfessionalProfile.findOne({
+  const profile = await LawyerProfile.findOne({
     userId,
     ...(profileId ? { _id: profileId } : {}),
   }).lean();

@@ -27,7 +27,7 @@ const proposalSchema = new Schema<IProposal>(
     },
     lawyerId: {
       type: Schema.Types.ObjectId,
-      ref: 'ProfessionalProfile',
+      ref: 'LawyerProfile',
       required: true,
       index: true,
     },

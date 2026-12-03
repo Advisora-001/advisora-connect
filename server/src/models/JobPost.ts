@@ -81,7 +81,7 @@ const jobPostSchema = new Schema<IJobPost>(
     },
     hiredLawyerId: {
       type: Schema.Types.ObjectId,
-      ref: 'ProfessionalProfile',
+      ref: 'LawyerProfile',
     },
     proposalsCount: {
       type: Number,

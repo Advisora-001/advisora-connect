@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import Lead from '../models/Lead';
-import ProfessionalProfile from '../models/ProfessionalProfile';
+import LawyerProfile from '../models/LawyerProfile';
 import PaymentRecord from '../models/PaymentRecord';
 import Wallet from '../models/Wallet';
 import { getPaystackService } from '../services/paystack';
@@ -26,7 +26,7 @@ export const initializeLeadUnlockPayment = async (req: AuthRequest, res: Respons
     }
 
     // Check if user is the lawyer for this lead
-    const profile = await ProfessionalProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({ userId });
     if (!profile || profile._id.toString() !== lead.lawyerId.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }
@@ -150,7 +150,7 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
 
     // Send email to lawyer with client details
     try {
-      const profile = await ProfessionalProfile.findById(lead.lawyerId).populate('userId', 'firstName lastName email');
+      const profile = await LawyerProfile.findById(lead.lawyerId).populate('userId', 'firstName lastName email');
       const lawyerUser = (profile as any)?.userId;
       if (lawyerUser?.email) {
         const { sendEmail } = await import('../services/email');
@@ -210,7 +210,7 @@ export const getLeadPaymentStatus = async (req: AuthRequest, res: Response) => {
     }
 
     // Check authorization
-    const profile = await ProfessionalProfile.findOne({ userId });
+    const profile = await LawyerProfile.findOne({ userId });
     if (!profile || profile._id.toString() !== lead.lawyerId.toString()) {
       return res.status(403).json({ message: 'Not authorized' });
     }

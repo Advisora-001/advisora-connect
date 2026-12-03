@@ -22,6 +22,19 @@ Update `server/.env` with your MongoDB Atlas connection string:
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/advisora_connect?retryWrites=true&w=majority
 ```
 
+### Existing database: unify profile records
+Back up the database and ensure the `legal` professional category exists. Before deploying the new server, run the migration in dry-run mode:
+```bash
+npm run migrate:profiles
+```
+
+If the dry run reports no conflicts, apply it with:
+```bash
+npm run migrate:profiles -- --apply
+```
+
+The migration moves profile data and related record IDs into `LawyerProfile`; it retains the legacy `professionalprofiles` collection for rollback. It stops before writing if it finds duplicate wallets or proposals that need manual reconciliation.
+
 ### 3. Seed Test Data
 ```bash
 cd server

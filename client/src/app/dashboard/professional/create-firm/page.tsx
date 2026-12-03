@@ -17,7 +17,7 @@ export default function CreateFirmPage() {
 
   const [formData, setFormData] = useState({
     name: '',
-    professionalProfileId: '',
+    lawyerProfileId: '',
     planKey: 'firm-starter',
   });
   const [loading, setLoading] = useState(false);
@@ -25,14 +25,14 @@ export default function CreateFirmPage() {
   const firmPlans = firmPlansData || [];
 
   useEffect(() => {
-    if (professional && !formData.professionalProfileId) {
-      setFormData(prev => ({ ...prev, professionalProfileId: professional._id }));
+    if (professional && !formData.lawyerProfileId) {
+      setFormData(prev => ({ ...prev, lawyerProfileId: professional._id }));
     }
   }, [professional]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.professionalProfileId || !formData.planKey) {
+    if (!formData.name || !formData.lawyerProfileId || !formData.planKey) {
       showToast.error('Please fill in all required fields');
       return;
     }
@@ -81,8 +81,8 @@ export default function CreateFirmPage() {
               <div>
                 <label className="block text-sm font-semibold text-[#1B2A4A] mb-2">Select Your Professional Profile *</label>
                 <Select
-                  value={formData.professionalProfileId}
-                  onChange={(e) => setFormData({ ...formData, professionalProfileId: e.target.value })}
+                  value={formData.lawyerProfileId}
+                  onChange={(e) => setFormData({ ...formData, lawyerProfileId: e.target.value })}
                   required
                   options={professional ? [
                     { value: professional._id, label: `${professional.userId?.firstName} ${professional.userId?.lastName} - ${professional.specialization || 'Lawyer'}` }

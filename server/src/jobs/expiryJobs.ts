@@ -6,7 +6,6 @@ import Engagement from '../models/Engagement';
 import Lead from '../models/Lead';
 import Appointment from '../models/Appointment';
 import User from '../models/User';
-import ProfessionalProfile from '../models/ProfessionalProfile';
 import LawyerProfile from '../models/LawyerProfile';
 import { createNotification } from '../controllers/notificationController';
 import { sendEmail, sendProposalExpiredEmail, sendEngagementExpiredEmail, sendAppointmentCancelledEmail } from '../services/email';
@@ -70,7 +69,7 @@ const checkProposalExpiry = async () => {
 
       // Notify lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(proposal.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(proposal.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           await createNotification(
             (lawyerProfile as any).userId.toString(),
@@ -150,7 +149,7 @@ const checkEngagementExpiry = async () => {
           );
         }
 
-        const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           await createNotification(
             (lawyerProfile as any).userId.toString(),
@@ -171,7 +170,7 @@ const checkEngagementExpiry = async () => {
           });
         }
 
-        const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           const lawyerUser = (lawyerProfile as any).userId;
           await sendEngagementExpiredEmail(lawyerUser.email, `${lawyerUser.firstName} ${lawyerUser.lastName}`, {
@@ -250,7 +249,7 @@ const checkAppointmentExpiry = async () => {
 
       // Notify lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(appointment.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(appointment.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           await createNotification(
             (lawyerProfile as any).userId.toString(),
@@ -356,7 +355,7 @@ const sendProposalExpiryReminders = async () => {
 
       // Send reminder to lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(proposal.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(proposal.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           const lawyerUser = (lawyerProfile as any).userId;
           const subject = 'Your Proposal Expiring Soon - Advisora Connect';
@@ -447,7 +446,7 @@ const sendEngagementRenewalReminders = async () => {
 
       // Send reminder to lawyer
       try {
-        const lawyerProfile = await ProfessionalProfile.findById(engagement.lawyerId).populate('userId');
+        const lawyerProfile = await LawyerProfile.findById(engagement.lawyerId).populate('userId');
         if (lawyerProfile && (lawyerProfile as any).userId) {
           const lawyerUser = (lawyerProfile as any).userId;
           const subject = 'Engagement Renewal Approaching - Advisora Connect';
