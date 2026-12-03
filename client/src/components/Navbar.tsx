@@ -208,7 +208,7 @@ export default function Navbar() {
               </svg>
             ) : (
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10 7l5 5m-5-5h10a2 2 0 002-2V5a2 2 0 01-2-2H5a2 2 0 01-2-2m0 0V3m2 4h8m4-4v12a2 2 0 002 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />
               </svg>
             )}
           </button>

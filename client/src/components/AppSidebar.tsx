@@ -201,10 +201,12 @@ export const sidebarConfigs = {
     onSectionChange: onSectionChange as (section: string) => void,
     config: {
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: defaultIcons.dashboard, badge: 0 },
-        { id: 'enquiries', label: 'My Enquiries', icon: defaultIcons.enquiries },
-        { id: 'appointments', label: 'Appointments', icon: defaultIcons.appointments },
-        { id: 'profile', label: 'Profile', icon: defaultIcons.profile },
+        { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+        { id: 'enquiries', label: 'My Enquiries', icon: '📨' },
+        { id: 'appointments', label: 'Appointments', icon: '📅' },
+        { id: 'profile', label: 'Profile', icon: '👤' },
+        { id: 'wallet', label: 'Wallet', icon: '💳' },
+        { id: 'payout', label: 'Payout', icon: '💰' },
       ],
       userInfo: { name: user.name, email: user.email, role: 'Client' },
     },
