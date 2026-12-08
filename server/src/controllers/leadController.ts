@@ -216,7 +216,14 @@ const respondToLead = async (req: AuthRequest, res: Response) => {
       );
     } catch {}
 
-    res.json({ message: `Enquiry ${status}`, lead });
+    res.json({
+      message: `Enquiry ${status}`,
+      lead: {
+        ...lead.toObject(),
+        clientEmail: undefined,
+        clientPhone: undefined,
+      },
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
@@ -232,7 +239,12 @@ const getLeads = async (req: AuthRequest, res: Response) => {
     }
 
     const leads = await Lead.find({ lawyerId: profile._id }).sort({ createdAt: -1 });
-    res.json({ count: leads.length, leads });
+    const safeLeads = leads.map((lead) => ({
+      ...lead.toObject(),
+      clientEmail: undefined,
+      clientPhone: undefined,
+    }));
+    res.json({ count: safeLeads.length, leads: safeLeads });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }

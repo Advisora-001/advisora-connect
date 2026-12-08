@@ -13,8 +13,6 @@ export interface LeadPaymentStatus {
   isUnlocked: boolean;
   clientDetails: {
     name: string;
-    email: string;
-    phone: string;
     message: string;
     unlockedAt?: string;
   };
@@ -32,8 +30,6 @@ export interface VerifyUnlockResponse {
   message: string;
   clientDetails?: {
     name: string;
-    email: string;
-    phone: string;
     message: string;
   };
 }

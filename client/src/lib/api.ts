@@ -481,8 +481,6 @@ class ApiClient {
       lawyerId: string;
       clientId?: string;
       clientName: string;
-      clientEmail: string;
-      clientPhone?: string;
       enquiryMessage: string;
       status: 'pending' | 'accepted' | 'declined' | 'booked';
       paymentStatus: 'unpaid' | 'paid' | 'refunded';
@@ -577,8 +575,6 @@ class ApiClient {
       message: string;
       clientDetails?: {
         name: string;
-        email: string;
-        phone: string;
         message: string;
       };
     }>(`/lead-payments/${leadId}/verify-unlock`, { method: 'POST', body: { reference } });
@@ -593,8 +589,6 @@ class ApiClient {
       isUnlocked: boolean;
       clientDetails: {
         name: string;
-        email: string;
-        phone: string;
         message: string;
         unlockedAt?: string;
       };
@@ -809,7 +803,6 @@ class ApiClient {
         _id: string;
         firstName: string;
         lastName: string;
-        email: string;
       };
       date: string;
       timeSlot: string;

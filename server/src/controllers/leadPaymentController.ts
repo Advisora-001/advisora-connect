@@ -39,8 +39,6 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
         message: 'Lead already unlocked',
         clientDetails: {
           name: lead.clientName,
-          email: lead.clientEmail,
-          phone: lead.clientPhone,
           message: lead.enquiryMessage,
         },
       });
@@ -164,10 +162,8 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
             <p>You have paid ₦${unlocked.leadFee.toLocaleString()} to unlock this enquiry.</p>
             <h3 style="color: #1B2A4A;">Client Details:</h3>
             <p><strong>Name:</strong> ${unlocked.clientName}</p>
-            <p><strong>Email:</strong> ${unlocked.clientEmail}</p>
-            <p><strong>Phone:</strong> ${unlocked.clientPhone || 'Not provided'}</p>
             <p><strong>Message:</strong> ${unlocked.enquiryMessage}</p>
-            <p>You can now contact the client directly or respond via the platform.</p>
+            <p>You can review and respond to the enquiry from your dashboard.</p>
             <p><a href="${process.env.FRONTEND_URL}/dashboard/lawyer?section=enquiries" style="color: #00A6A6;">View in Dashboard</a></p>
           </div>`
         });
@@ -181,8 +177,6 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
       message: 'Lead unlocked successfully',
       clientDetails: {
         name: unlocked.clientName,
-        email: unlocked.clientEmail,
-        phone: unlocked.clientPhone,
         message: unlocked.enquiryMessage,
       },
     });
@@ -217,7 +211,7 @@ export const getLeadPaymentStatus = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    // Enquiries are free, so assigned lawyers can view client details.
+    // Enquiries are free, but direct client contact details remain private.
     res.json({
       leadId: lead._id,
       status: lead.status,
@@ -226,8 +220,6 @@ export const getLeadPaymentStatus = async (req: AuthRequest, res: Response) => {
       isUnlocked: true,
       clientDetails: {
         name: lead.clientName,
-        email: lead.clientEmail,
-        phone: lead.clientPhone,
         message: lead.enquiryMessage,
         unlockedAt: lead.unlockedAt,
       },

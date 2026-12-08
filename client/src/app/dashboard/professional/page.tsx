@@ -652,11 +652,10 @@ const handleSubmitVerification = async () => {
                       {lead.status === "pending" && (
                         <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20 animate-fade-in">
                           <div className="flex items-center justify-between mb-2">
-                            <p className="font-semibold text-[#166534]">Contact Details</p>
+                            <p className="font-semibold text-[#166534]">Free enquiry</p>
                             <Badge variant="success" size="sm">Enquiry is free</Badge>
                           </div>
-                          <p className="text-[#1B2A4A] text-sm">📧 {lead.clientEmail}</p>
-                          {lead.clientPhone && <p className="text-[#1B2A4A] text-sm">📱 {lead.clientPhone}</p>}
+                          <p className="text-[#1B2A4A] text-sm">Client contact details are private.</p>
                           <div className="mt-3 flex gap-3">
                             <Button
                               onClick={() => handleRespond(lead._id, "accepted")}
@@ -679,9 +678,7 @@ const handleSubmitVerification = async () => {
                       )}
                       {lead.status === "accepted" && (
                         <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
-                          <p className="font-semibold text-[#166534] mb-2">Contact Details:</p>
-                          <p className="text-[#1B2A4A] text-sm">📧 {lead.clientEmail}</p>
-                          {lead.clientPhone && <p className="text-[#1B2A4A] text-sm">📱 {lead.clientPhone}</p>}
+                          <p className="font-semibold text-[#166534]">Enquiry accepted</p>
                         </div>
                       )}
                       {lead.status === "declined" && (
@@ -721,7 +718,7 @@ const handleSubmitVerification = async () => {
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="font-semibold text-[#1B2A4A] capitalize">{appt.consultationType} Consultation</p>
-                          <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName} ({appt.clientId?.email})</p>
+                          <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName}</p>
                           <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                           <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
                           <p className="text-sm text-[#667085]">Consultation: ₦{appt.consultationFee?.toLocaleString()} · Payout commission: ₦{appt.lawyerPayoutFee?.toLocaleString() || 0}</p>

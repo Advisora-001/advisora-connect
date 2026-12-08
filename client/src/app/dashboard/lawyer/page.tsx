@@ -166,9 +166,8 @@ export default function LawyerDashboard() {
                     {lead.status === "pending" && (
                       <>
                         <div className="mb-3 rounded-lg border border-[#5DBB63]/20 bg-[#ECFDF5] p-4">
-                          <p className="font-semibold text-[#166534]">Contact Details</p>
-                          <p className="mt-2 text-sm text-[#1B2A4A]">📧 {lead.clientEmail}</p>
-                          {lead.clientPhone && <p className="text-sm text-[#1B2A4A]">📱 {lead.clientPhone}</p>}
+                          <p className="font-semibold text-[#166534]">Free enquiry</p>
+                          <p className="mt-2 text-sm text-[#1B2A4A]">Client contact details are private.</p>
                         </div>
                         <div className="flex gap-3">
                           <button
@@ -190,9 +189,7 @@ export default function LawyerDashboard() {
                     )}
                     {lead.status === "accepted" && (
                       <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
-                        <p className="font-semibold text-[#166534] mb-2">Contact Details:</p>
-                        <p className="text-[#1B2A4A] text-sm">📧 {lead.clientEmail}</p>
-                        {lead.clientPhone && <p className="text-[#1B2A4A] text-sm">📱 {lead.clientPhone}</p>}
+                        <p className="font-semibold text-[#166534]">Enquiry accepted</p>
                       </div>
                     )}
                     {lead.status === "declined" && (
@@ -225,7 +222,7 @@ export default function LawyerDashboard() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div>
                         <p className="font-semibold text-[#1B2A4A] capitalize">{appt.consultationType} Consultation</p>
-                        <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName} ({appt.clientId?.email})</p>
+                        <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName}</p>
                         <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                         <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
                         <p className="text-sm text-[#667085]">Consultation: ₦{appt.consultationFee?.toLocaleString()} · Payout commission: ₦{appt.lawyerPayoutFee?.toLocaleString() || 0}</p>

@@ -43,7 +43,7 @@ const getProfessionalAppointments = async (req: AuthRequest, res: Response) => {
     }
 
     const appointments = await Appointment.find({ lawyerId: profile._id })
-      .populate('clientId', 'firstName lastName email')
+      .populate('clientId', 'firstName lastName')
       .sort({ date: -1 });
 
     res.json({ count: appointments.length, appointments });

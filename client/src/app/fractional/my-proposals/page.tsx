@@ -276,7 +276,6 @@ export default function LawyerMyProposalsPage() {
               const expiry = getProposalExpiry(proposal.expiresAt);
               const client = proposal.clientId;
               const clientName = client ? `${client.firstName} ${client.lastName}` : "Unknown Client";
-              const clientEmail = client?.email;
               const lead = proposal.leadId;
               const companyName = lead?.fractionalDetails?.companyName;
 
@@ -291,7 +290,6 @@ export default function LawyerMyProposalsPage() {
                         </div>
                         <div>
                           <h3 className="font-semibold text-[#1B2A4A]">{clientName}</h3>
-                          <p className="text-sm text-[#667085]">{clientEmail}</p>
                           {companyName && <p className="text-sm text-[#667085]">{companyName}</p>}
                         </div>
                       </div>

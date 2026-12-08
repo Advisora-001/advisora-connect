@@ -136,7 +136,7 @@ export const getFractionalRequests = async (req: AuthRequest, res: Response) => 
     }
 
     const leads = await Lead.find({ lawyerId: profile._id, leadType: 'fractional' })
-      .populate('clientId', 'firstName lastName email phone')
+      .populate('clientId', 'firstName lastName')
       .sort({ createdAt: -1 });
 
     res.json({ count: leads.length, leads });
@@ -285,7 +285,7 @@ export const getFractionalProposal = async (req: AuthRequest, res: Response) => 
   try {
     const proposal = await FractionalProposal.findById(req.params.id)
       .populate('lawyerId', 'firstName lastName photo city state fractionalGC bio yearsOfExperience')
-      .populate('clientId', 'firstName lastName email')
+      .populate('clientId', 'firstName lastName')
       .populate('leadId');
 
     if (!proposal) {
@@ -654,7 +654,7 @@ export const getLawyerFractionalProposals = async (req: AuthRequest, res: Respon
     }
 
     const proposals = await FractionalProposal.find({ lawyerId: profile._id })
-      .populate('clientId', 'firstName lastName email')
+      .populate('clientId', 'firstName lastName')
       .populate('leadId')
       .sort({ createdAt: -1 });
 
