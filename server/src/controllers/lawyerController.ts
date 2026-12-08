@@ -7,6 +7,7 @@ import Wallet from '../models/Wallet';
 import PayoutRequest from '../models/PayoutRequest';
 import ProfessionalCategory from '../models/ProfessionalCategory';
 import { AuthRequest } from '../middleware/auth';
+import { getOrCreateWallet } from '../services/wallet';
 
 // @desc    Get all lawyers (with search & filters)
 // @route   GET /api/lawyers
@@ -444,11 +445,7 @@ const getWallet = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }
 
-    let wallet = await Wallet.findOne({ lawyerId: profile._id });
-    if (!wallet) {
-      wallet = new Wallet({ lawyerId: profile._id, balance: 0, totalEarned: 0, pendingBalance: 0 });
-      await wallet.save();
-    }
+    const wallet = await getOrCreateWallet(profile._id);
 
     res.json({ wallet });
   } catch (error) {

@@ -1,6 +1,34 @@
 import mongoose from 'mongoose';
 import Wallet from '../models/Wallet';
 
+export async function getOrCreateWallet(lawyerId: mongoose.Types.ObjectId) {
+  try {
+    const wallet = await Wallet.findOneAndUpdate(
+      { lawyerId },
+      {
+        $setOnInsert: {
+          lawyerId,
+          balance: 0,
+          totalEarned: 0,
+          pendingBalance: 0,
+          platformFeesOwed: 0,
+        },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    if (!wallet) {
+      throw new Error(`Wallet could not be created for lawyer ${lawyerId.toString()}`);
+    }
+    return wallet;
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+
+    const wallet = await Wallet.findOne({ lawyerId });
+    if (!wallet) throw error;
+    return wallet;
+  }
+}
+
 interface ConsultationWalletCredit {
   lawyerId: mongoose.Types.ObjectId;
   appointmentId: mongoose.Types.ObjectId;

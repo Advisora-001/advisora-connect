@@ -11,7 +11,10 @@ import type { Appointment } from '@/types/api';
 export const appointmentKeys = {
   all: ['appointments'] as const,
   myAppointments: () => [...appointmentKeys.all, 'my'] as const,
-  professionalAppointments: () => [...appointmentKeys.all, 'professional'] as const,
+  professionalAppointments: (role?: 'professional' | 'lawyer') =>
+    role
+      ? [...appointmentKeys.all, 'professional', role] as const
+      : [...appointmentKeys.all, 'professional'] as const,
   detail: (id: string) => [...appointmentKeys.all, 'detail', id] as const,
 };
 
@@ -26,15 +29,18 @@ export function useMyAppointments() {
   });
 }
 
-export function useProfessionalAppointments() {
+export function useProfessionalAppointments(role: 'professional' | 'lawyer' = 'professional', enabled = true) {
   return useQuery({
-    queryKey: appointmentKeys.professionalAppointments(),
-    queryFn: () => api.getProfessionalAppointments(),
+    queryKey: appointmentKeys.professionalAppointments(role),
+    queryFn: () => api.getProfessionalAppointments(role),
+    enabled,
   });
 }
 
 // Legacy alias
-export const useLawyerAppointments = useProfessionalAppointments;
+export function useLawyerAppointments() {
+  return useProfessionalAppointments('lawyer');
+}
 
 // ============================================
 // Mutations

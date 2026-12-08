@@ -36,10 +36,7 @@ export const featuredListingKeys = {
 export function useFeaturedListingStatus(professionalId: string | null) {
   return useQuery({
     queryKey: featuredListingKeys.status(professionalId || ''),
-    queryFn: async () => {
-      const response = await api.get(`/professionals/${professionalId}/featured-status`) as FeaturedListingStatus;
-      return response;
-    },
+    queryFn: () => api.getFeaturedListingStatus(professionalId!),
     enabled: !!professionalId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });

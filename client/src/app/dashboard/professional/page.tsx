@@ -39,8 +39,12 @@ export default function ProfessionalDashboard() {
   const { data: featuredStatus, refetch: refetchFeatured } = useFeaturedListingStatus(professional?._id ?? null);
   const { mutate: purchaseFeatured } = usePurchaseFeaturedListing();
   const { data: leadsData, isLoading: leadsLoading, refetch: refetchLeads } = useLeads();
-  const { data: appointmentsData, isLoading: apptLoading, refetch: refetchAppointments } = useProfessionalAppointments();
-  const { data: walletData, isLoading: walletLoading, refetch: refetchWallet } = useWallet();
+  const dashboardRole = user?.role === "lawyer" ? "lawyer" : "professional";
+  const hasDashboardRole = user?.role === "lawyer" || user?.role === "professional";
+  const { data: appointmentsData, isLoading: apptLoading, refetch: refetchAppointments } =
+    useProfessionalAppointments(dashboardRole, hasDashboardRole);
+  const { data: walletData, isLoading: walletLoading, refetch: refetchWallet } =
+    useWallet(dashboardRole, hasDashboardRole);
   const { data: notificationsData, refetch: refetchNotifications } = useNotifications();
 
   // Job hooks
@@ -60,7 +64,7 @@ export default function ProfessionalDashboard() {
   const acceptOnboardingMutation = useAcceptOnboardingAgreement();
   const submitDeclarationMutation = useSubmitDeclaration();
   const submitVerificationMutation = useSubmitProfessionalVerification();
-  const requestPayoutMutation = useRequestPayout();
+  const requestPayoutMutation = useRequestPayout(dashboardRole);
 
   const leads = leadsData?.leads || [];
   const firms = firmsData || [];

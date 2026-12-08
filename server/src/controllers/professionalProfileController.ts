@@ -5,6 +5,7 @@ import ProfessionalCategory from '../models/ProfessionalCategory';
 import Wallet from '../models/Wallet';
 import PayoutRequest from '../models/PayoutRequest';
 import { AuthRequest } from '../middleware/auth';
+import { getOrCreateWallet } from '../services/wallet';
 
 // @desc    Get public lawyer profiles for professionals page
 // @route   GET /api/professionals
@@ -299,14 +300,8 @@ const getWallet = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }
 
-    const walletInstance = await Wallet.findOne({ lawyerId: profile._id });
-    if (!walletInstance) {
-      const newWallet = new Wallet({ lawyerId: profile._id, balance: 0, totalEarned: 0, pendingBalance: 0 });
-      await newWallet.save();
-      res.json({ wallet: newWallet });
-    } else {
-      res.json({ wallet: walletInstance });
-    }
+    const wallet = await getOrCreateWallet(profile._id);
+    res.json({ wallet });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: (error as Error).message });
   }

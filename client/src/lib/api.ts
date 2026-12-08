@@ -792,7 +792,7 @@ class ApiClient {
     return this.request<{ message: string }>(`/appointments/${id}/cancel`, { method: 'PUT' });
   }
 
-  getProfessionalAppointments() {
+  getProfessionalAppointments(role: 'professional' | 'lawyer' = 'professional') {
     return this.request<{ appointments: Array<{
       _id: string;
       lawyerId?: {
@@ -819,12 +819,12 @@ class ApiClient {
       completionSource?: string;
       createdAt: string;
       updatedAt: string;
-    }> }>('/appointments/professional-appointments');
+    }> }>(role === 'lawyer' ? '/appointments/lawyer-appointments' : '/appointments/professional-appointments');
   }
 
   // Legacy alias
   getLawyerAppointments() {
-    return this.getProfessionalAppointments();
+    return this.getProfessionalAppointments('lawyer');
   }
 
   generateMeetingLink(appointmentId: string) {
