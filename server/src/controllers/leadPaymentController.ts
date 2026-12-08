@@ -3,90 +3,13 @@ import { AuthRequest } from '../middleware/auth';
 import Lead from '../models/Lead';
 import LawyerProfile from '../models/LawyerProfile';
 import PaymentRecord from '../models/PaymentRecord';
-import Wallet from '../models/Wallet';
 import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
 
-const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000; // ₦5,000 fixed fee
-
-// @desc    Initialize pay-per-lead payment
+// @desc    Disable enquiry unlock payments
 // @route   POST /api/leads/:id/unlock-payment
-export const initializeLeadUnlockPayment = async (req: AuthRequest, res: Response) => {
-  try {
-    const leadId = req.params.id;
-    const userId = req.user?._id;
-
-    if (!userId) {
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
-
-    const lead = await Lead.findById(leadId);
-    if (!lead) {
-      return res.status(404).json({ message: 'Lead not found' });
-    }
-
-    // Check if user is the lawyer for this lead
-    const profile = await LawyerProfile.findOne({ userId });
-    if (!profile || profile._id.toString() !== lead.lawyerId.toString()) {
-      return res.status(403).json({ message: 'Not authorized' });
-    }
-
-    // Check if already unlocked/paid
-    if (lead.paymentStatus === 'paid' && lead.unlockedAt) {
-      return res.status(400).json({ message: 'Lead already unlocked' });
-    }
-
-    // Check if lead is still pending
-    if (lead.status !== 'pending') {
-      return res.status(400).json({ message: 'Lead is no longer available for unlock' });
-    }
-
-    // Check if lead has expired
-    if (lead.expiresAt && new Date(lead.expiresAt) < new Date()) {
-      return res.status(400).json({ message: 'Lead has expired' });
-    }
-
-    // Set lead fee if not set
-    if (!lead.leadFee || lead.leadFee === 0) {
-      lead.leadFee = LEAD_FEE_AMOUNT;
-      await lead.save();
-    }
-
-    // Initialize Paystack payment
-    const paystack = getPaystackService();
-    const reference = `lead_${leadId}_${Date.now()}`;
-
-    const initResponse = await paystack.initializeTransaction({
-      email: req.user!.email!,
-      amount: LEAD_FEE_AMOUNT * 100, // Convert to kobo
-      currency: 'NGN',
-      reference,
-      callback_url: `${process.env.FRONTEND_URL}/dashboard/professional?leadUnlocked=${leadId}`,
-      metadata: {
-        type: 'lead_unlock',
-        leadId: leadId.toString(),
-        lawyerId: profile._id.toString(),
-        userId: userId.toString(),
-      },
-    });
-
-    // Update lead with payment reference
-    lead.paystackReference = reference;
-    await lead.save();
-
-    res.json({
-      authorizationUrl: initResponse.data.authorization_url,
-      accessCode: initResponse.data.access_code,
-      reference,
-      amount: LEAD_FEE_AMOUNT,
-    });
-  } catch (error: any) {
-    console.error('Lead unlock payment initialization error:', error);
-    res.status(500).json({
-      message: 'Failed to initialize payment',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
-    });
-  }
+export const initializeLeadUnlockPayment = async (_req: AuthRequest, res: Response) => {
+  return res.status(410).json({ message: 'Enquiry unlock payments are disabled. Enquiries are free.' });
 };
 
 // @desc    Verify lead unlock payment
@@ -96,7 +19,7 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
     const leadId = req.params.id;
     const { reference } = req.body;
 
-    if (!reference) {
+    if (typeof reference !== 'string' || !reference.trim()) {
       return res.status(400).json({ message: 'Reference is required' });
     }
 
@@ -105,53 +28,132 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
       return res.status(404).json({ message: 'Lead not found' });
     }
 
-    // Verify with Paystack
+    const profile = await LawyerProfile.findOne({ userId: req.user?._id });
+    if (!profile || profile._id.toString() !== lead.lawyerId.toString()) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    if (lead.paymentStatus === 'paid' && lead.unlockedAt && lead.paymentRef === reference) {
+      return res.json({
+        success: true,
+        message: 'Lead already unlocked',
+        clientDetails: {
+          name: lead.clientName,
+          email: lead.clientEmail,
+          phone: lead.clientPhone,
+          message: lead.enquiryMessage,
+        },
+      });
+    }
+
+    if (lead.status !== 'pending' || lead.paystackReference !== reference) {
+      return res.status(409).json({ message: 'Payment reference is not active for this enquiry' });
+    }
+
     const paystack = getPaystackService();
     const verification = await paystack.verifyTransaction(reference);
 
-    if (!verification.status || verification.data.status !== 'success') {
-      // Update lead payment status
-      lead.paymentStatus = 'failed';
-      await lead.save();
+    if (
+      !verification.status ||
+      verification.data.status !== 'success' ||
+      verification.data.reference !== reference ||
+      verification.data.currency !== 'NGN' ||
+      verification.data.amount !== Math.round(lead.leadFee * 100) ||
+      verification.data.metadata?.type !== 'lead_unlock' ||
+      String(verification.data.metadata?.leadId) !== lead._id.toString() ||
+      String(verification.data.metadata?.lawyerId) !== profile._id.toString() ||
+      String(verification.data.metadata?.userId) !== req.user?._id.toString()
+    ) {
+      await Lead.updateOne(
+        { _id: lead._id, paystackReference: reference, paymentStatus: 'pending' },
+        { $set: { paymentStatus: 'failed' } }
+      );
       return res.status(400).json({ message: 'Payment verification failed' });
     }
 
-    // Update lead as unlocked
-    lead.paymentStatus = 'paid';
-    lead.paymentRef = reference;
-    lead.unlockedAt = new Date();
-    lead.unlockedBy = req.user?._id;
-    await lead.save();
+    let paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+    if (
+      paymentRecord &&
+      (paymentRecord.type !== 'lead_fee' || String(paymentRecord.metadata?.leadId) !== lead._id.toString())
+    ) {
+      return res.status(409).json({ message: 'Payment reference is already used by another transaction' });
+    }
 
-    // Create payment record
-    await PaymentRecord.create({
-      userId: lead.lawyerId,
-      type: 'lead_fee',
-      amount: LEAD_FEE_AMOUNT,
-      platformFee: LEAD_FEE_AMOUNT, // Platform keeps the full fee
-      lawyerAmount: 0,
-      paystackRef: reference,
-      status: 'completed',
-      metadata: {
-        leadId: leadId.toString(),
+    if (!paymentRecord) {
+      try {
+        paymentRecord = await PaymentRecord.create({
+          userId: req.user!._id,
+          lawyerId: profile._id,
+          clientId: lead.clientId,
+          type: 'lead_fee',
+          amount: lead.leadFee,
+          platformFee: lead.leadFee,
+          lawyerAmount: 0,
+          paystackRef: reference,
+          status: 'completed',
+          metadata: { leadId: lead._id.toString() },
+        });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000) throw error;
+        paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+        if (
+          !paymentRecord ||
+          paymentRecord.type !== 'lead_fee' ||
+          String(paymentRecord.metadata?.leadId) !== lead._id.toString()
+        ) {
+          return res.status(409).json({ message: 'Payment reference is already used by another transaction' });
+        }
+      }
+    }
+
+    const unlockedLead = await Lead.findOneAndUpdate(
+      {
+        _id: lead._id,
+        lawyerId: profile._id,
+        status: 'pending',
+        paystackReference: reference,
+        paymentStatus: { $in: ['unpaid', 'pending', 'failed'] },
       },
-    });
+      {
+        $set: {
+          paymentStatus: 'paid',
+          paymentRef: reference,
+          unlockedAt: new Date(),
+          unlockedBy: profile._id,
+        },
+      },
+      { new: true }
+    );
+    if (!unlockedLead) {
+      const currentLead = await Lead.findOne({
+        _id: lead._id,
+        paymentStatus: 'paid',
+        paymentRef: reference,
+        unlockedAt: { $exists: true },
+      });
+      if (!currentLead) {
+        return res.status(409).json({ message: 'Enquiry could not be unlocked for this payment' });
+      }
+    }
+    const unlocked = unlockedLead || lead;
 
     // Notify the client that lawyer has unlocked (optional)
     try {
       await createNotification(
-        lead.clientId.toString(),
+        unlocked.clientId.toString(),
         'lead_unlocked',
         'Lawyer Unlocked Your Enquiry',
         'A lawyer has unlocked your enquiry and can now view your details',
         '/dashboard/client'
       );
-    } catch {}
+    } catch (notifyErr) {
+      console.error('Failed to notify client that enquiry was unlocked:', notifyErr);
+    }
 
     // Send email to lawyer with client details
     try {
-      const profile = await LawyerProfile.findById(lead.lawyerId).populate('userId', 'firstName lastName email');
-      const lawyerUser = (profile as any)?.userId;
+      const lawyerProfile = await LawyerProfile.findById(unlocked.lawyerId).populate('userId', 'firstName lastName email');
+      const lawyerUser = (lawyerProfile as any)?.userId;
       if (lawyerUser?.email) {
         const { sendEmail } = await import('../services/email');
         await sendEmail({
@@ -159,14 +161,14 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
           subject: 'Lead Unlocked - Client Details Available',
           html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <h2 style="color: #1B2A4A;">Lead Unlocked Successfully!</h2>
-            <p>You have paid ₦${LEAD_FEE_AMOUNT.toLocaleString()} to unlock this lead.</p>
+            <p>You have paid ₦${unlocked.leadFee.toLocaleString()} to unlock this enquiry.</p>
             <h3 style="color: #1B2A4A;">Client Details:</h3>
-            <p><strong>Name:</strong> ${lead.clientName}</p>
-            <p><strong>Email:</strong> ${lead.clientEmail}</p>
-            <p><strong>Phone:</strong> ${lead.clientPhone || 'Not provided'}</p>
-            <p><strong>Message:</strong> ${lead.enquiryMessage}</p>
+            <p><strong>Name:</strong> ${unlocked.clientName}</p>
+            <p><strong>Email:</strong> ${unlocked.clientEmail}</p>
+            <p><strong>Phone:</strong> ${unlocked.clientPhone || 'Not provided'}</p>
+            <p><strong>Message:</strong> ${unlocked.enquiryMessage}</p>
             <p>You can now contact the client directly or respond via the platform.</p>
-            <p><a href="${process.env.FRONTEND_URL}/dashboard/professional" style="color: #00A6A6;">View in Dashboard</a></p>
+            <p><a href="${process.env.FRONTEND_URL}/dashboard/lawyer?section=enquiries" style="color: #00A6A6;">View in Dashboard</a></p>
           </div>`
         });
       }
@@ -178,10 +180,10 @@ export const verifyLeadUnlockPayment = async (req: AuthRequest, res: Response) =
       success: true,
       message: 'Lead unlocked successfully',
       clientDetails: {
-        name: lead.clientName,
-        email: lead.clientEmail,
-        phone: lead.clientPhone,
-        message: lead.enquiryMessage,
+        name: unlocked.clientName,
+        email: unlocked.clientEmail,
+        phone: unlocked.clientPhone,
+        message: unlocked.enquiryMessage,
       },
     });
   } catch (error: any) {
@@ -215,26 +217,19 @@ export const getLeadPaymentStatus = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    // Return masked client details if not unlocked
-    const isUnlocked = lead.paymentStatus === 'paid' && lead.unlockedAt;
-
+    // Enquiries are free, so assigned lawyers can view client details.
     res.json({
       leadId: lead._id,
       status: lead.status,
-      paymentStatus: lead.paymentStatus,
-      leadFee: lead.leadFee || LEAD_FEE_AMOUNT,
-      isUnlocked,
-      clientDetails: isUnlocked ? {
+      paymentStatus: lead.paymentStatus === 'paid' ? 'paid' : 'free',
+      leadFee: 0,
+      isUnlocked: true,
+      clientDetails: {
         name: lead.clientName,
         email: lead.clientEmail,
         phone: lead.clientPhone,
         message: lead.enquiryMessage,
         unlockedAt: lead.unlockedAt,
-      } : {
-        name: 'Hidden - Unlock to view',
-        email: 'Hidden - Unlock to view',
-        phone: 'Hidden - Unlock to view',
-        message: lead.enquiryMessage, // Show message as preview
       },
     });
   } catch (error: any) {
@@ -242,5 +237,3 @@ export const getLeadPaymentStatus = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
-
-export { LEAD_FEE_AMOUNT };

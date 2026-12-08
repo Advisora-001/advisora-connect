@@ -6,8 +6,9 @@ import User from '../models/User';
 import { AuthRequest } from '../middleware/auth';
 import { createNotification } from './notificationController';
 import { sendLeadNotificationEmail } from '../services/email';
+import { calculateConsultationPlatformFee, CONSULTATION_PLATFORM_FEE_PERCENT } from '../constants/consultationFees';
 
-// @desc    Submit booking request (unified wizard) - creates lead with booking context
+// @desc    Submit booking request (unified wizard) - creates a free enquiry with booking context
 // @route   POST /api/leads/book-request
 const createBookingRequest = async (req: AuthRequest, res: Response) => {
   try {
@@ -49,16 +50,6 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
       user.enquiryCount = 0;
     }
 
-    // Check for duplicate booking request
-    const existingLead = await Lead.findOne({
-      clientId: user._id,
-      lawyerId,
-      status: { $in: ['pending', 'accepted', 'booked'] },
-    });
-
-    const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
-    const isFirstEnquiry = !existingLead;
-
     // Build enquiry message from booking context
     const enquiryMessage = caseSummary || `Booking request: ${service.name} (${service.duration} min) on ${date} at ${timeSlot}`;
 
@@ -66,8 +57,10 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
       lawyerId,
       clientId: user._id,
       enquiryMessage,
-      leadFee: LEAD_FEE,
-      platformFee: 0, // No platform fee collected upfront (5% deducted at payout)
+      leadFee: 0,
+      platformFee: 0,
+      paymentStatus: 'free',
+      unlockedAt: new Date(),
       clientName: clientName || `${user.firstName} ${user.lastName}`,
       clientEmail: clientEmail || user.email,
       clientPhone: clientPhone || user.phone || '',
@@ -106,7 +99,7 @@ const createBookingRequest = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// @desc    Submit enquiry (create lead) - FREE for first enquiry per matter
+// @desc    Submit a free enquiry (create lead)
 // @route   POST /api/leads
 const createLead = async (req: AuthRequest, res: Response) => {
   try {
@@ -147,22 +140,14 @@ const createLead = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
 
-    // First enquiry per matter is free; additional enquiries incur lead fee
-    const existingEnquiry = await Lead.findOne({
-      clientId: user._id,
-      lawyerId,
-      status: { $in: ['pending', 'accepted', 'booked'] },
-    });
-
-    const LEAD_FEE = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
-    const isFirstEnquiry = !existingEnquiry;
-
     const lead = await Lead.create({
       lawyerId,
       clientId: user._id,
       enquiryMessage,
-      leadFee: LEAD_FEE, // Fixed fee for lawyer to unlock
-      platformFee: 0, // No platform fee collected upfront
+      leadFee: 0,
+      platformFee: 0,
+      paymentStatus: 'free',
+      unlockedAt: new Date(),
       clientName,
       clientEmail,
       clientPhone,
@@ -183,7 +168,7 @@ const createLead = async (req: AuthRequest, res: Response) => {
     }
 
     res.status(201).json({
-      message: isFirstEnquiry ? 'Enquiry submitted (free)' : 'Enquiry submitted',
+      message: 'Enquiry submitted (free)',
       lead,
       platformFeeApplied: false,
     });
@@ -246,10 +231,7 @@ const getLeads = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }
 
-    const leads = await Lead.find({ lawyerId: profile._id })
-      .populate('clientId', 'firstName lastName email')
-      .sort({ createdAt: -1 });
-
+    const leads = await Lead.find({ lawyerId: profile._id }).sort({ createdAt: -1 });
     res.json({ count: leads.length, leads });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
@@ -285,9 +267,10 @@ const bookConsultation = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
 
-    const PLATFORM_FEE_PERCENT = 5; // 5% platform fee deducted at payout
     const consultationFee = lawyer.consultationFee || 0;
-    const totalAmount = consultationFee; // Client pays only consultation fee (platform fee deducted at payout)
+    const clientSurcharge = calculateConsultationPlatformFee(consultationFee);
+    const lawyerPayoutFee = calculateConsultationPlatformFee(consultationFee);
+    const totalAmount = consultationFee + clientSurcharge;
 
     // Generate payment reference for tracking
     const paymentRef = `pay_${lead._id}_${Date.now()}`;
@@ -302,7 +285,9 @@ const bookConsultation = async (req: AuthRequest, res: Response) => {
       duration,
       consultationType,
       consultationFee,
-      platformFee: 0, // No platform fee collected upfront
+      platformFee: 0,
+      clientSurcharge,
+      lawyerPayoutFee,
       totalAmount,
       paymentStatus: 'pending',
       paymentRef,
@@ -314,19 +299,19 @@ const bookConsultation = async (req: AuthRequest, res: Response) => {
     lead.paymentRef = paymentRef;
     await lead.save();
 
-    const platformFeeAmount = Math.round(consultationFee * PLATFORM_FEE_PERCENT / 100);
-
     res.status(201).json({
       message: 'Consultation booked. Proceed to payment.',
       appointment,
       paymentRef,
       paymentBreakdown: {
         consultationFee,
-        platformFee: 0, // No platform fee collected upfront
-        platformFeePercent: PLATFORM_FEE_PERCENT,
-        platformFeeAmount, // For display purposes only
+        clientSurcharge,
+        clientSurchargePercent: CONSULTATION_PLATFORM_FEE_PERCENT,
+        lawyerPayoutFee,
+        lawyerPayoutFeePercent: CONSULTATION_PLATFORM_FEE_PERCENT,
+        platformFee: 0,
         total: totalAmount,
-        note: `Platform fee of ${PLATFORM_FEE_PERCENT}% (₦${platformFeeAmount.toLocaleString()}) will be deducted at payout`
+        note: `A ${CONSULTATION_PLATFORM_FEE_PERCENT}% client surcharge is added to the consultation fee. A separate ${CONSULTATION_PLATFORM_FEE_PERCENT}% commission is deducted from the lawyer's payout.`
       },
     });
   } catch (error) {

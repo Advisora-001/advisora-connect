@@ -46,7 +46,7 @@ export interface Proposal {
   coverNote: string;
   status: 'pending' | 'under-review' | 'accepted' | 'declined' | 'withdrawn';
   leadFee: number;
-  leadFeeStatus: 'unpaid' | 'paid' | 'failed';
+  leadFeeStatus: 'unpaid' | 'paid' | 'failed' | 'free';
   clientResponse?: string;
   createdAt: string;
   updatedAt: string;

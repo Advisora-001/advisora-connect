@@ -14,9 +14,11 @@ export interface IAppointment extends Document {
   notes?: string;
   consultationFee: number;
   platformFee: number;
+  clientSurcharge?: number;
+  lawyerPayoutFee?: number;
   totalAmount: number;
   paymentRef?: string;
-  paymentStatus: 'unpaid' | 'paid' | 'failed';
+  paymentStatus: 'unpaid' | 'paid' | 'failed' | 'pending';
   createdAt: Date;
 }
 
@@ -43,11 +45,13 @@ const appointmentSchema = new Schema<IAppointment>(
     notes: { type: String },
     consultationFee: { type: Number, default: 0 },
     platformFee: { type: Number, default: 0 },
+    clientSurcharge: { type: Number },
+    lawyerPayoutFee: { type: Number },
     totalAmount: { type: Number, default: 0 },
     paymentRef: { type: String },
     paymentStatus: {
       type: String,
-      enum: ['unpaid', 'paid', 'failed'],
+      enum: ['unpaid', 'paid', 'failed', 'pending'],
       default: 'unpaid',
     },
   },

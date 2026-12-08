@@ -58,7 +58,7 @@ export async function creditConsultationWalletOnce({
             {
               type: 'platform_fee',
               amount: platformFee,
-              description: `Platform fee (5%) for ${description}`,
+              description: `Platform fee for ${description}`,
               appointmentId,
               paymentRef,
             },

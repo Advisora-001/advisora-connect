@@ -164,22 +164,29 @@ export default function LawyerDashboard() {
                       )}
                     </div>
                     {lead.status === "pending" && (
-                      <div className="flex gap-3">
-                        <button
-                          onClick={() => handleRespond(lead._id, "accepted")}
-                          disabled={lead.responding || actionLoading === lead._id}
-                          className="bg-[#5DBB63] text-white px-4 py-2 rounded-lg hover:bg-[#4CA652] font-semibold text-sm disabled:opacity-50 transition-colors"
-                        >
-                          {actionLoading === lead._id ? "..." : "Accept"}
-                        </button>
-                        <button
-                          onClick={() => handleRespond(lead._id, "declined")}
-                          disabled={lead.responding || actionLoading === lead._id}
-                          className="bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-[#DC2626] font-semibold text-sm disabled:opacity-50 transition-colors"
-                        >
-                          {actionLoading === lead._id ? "..." : "Decline"}
-                        </button>
-                      </div>
+                      <>
+                        <div className="mb-3 rounded-lg border border-[#5DBB63]/20 bg-[#ECFDF5] p-4">
+                          <p className="font-semibold text-[#166534]">Contact Details</p>
+                          <p className="mt-2 text-sm text-[#1B2A4A]">📧 {lead.clientEmail}</p>
+                          {lead.clientPhone && <p className="text-sm text-[#1B2A4A]">📱 {lead.clientPhone}</p>}
+                        </div>
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => handleRespond(lead._id, "accepted")}
+                            disabled={lead.responding || actionLoading === lead._id}
+                            className="bg-[#5DBB63] text-white px-4 py-2 rounded-lg hover:bg-[#4CA652] font-semibold text-sm disabled:opacity-50 transition-colors"
+                          >
+                            {actionLoading === lead._id ? "..." : "Accept"}
+                          </button>
+                          <button
+                            onClick={() => handleRespond(lead._id, "declined")}
+                            disabled={lead.responding || actionLoading === lead._id}
+                            className="bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-[#DC2626] font-semibold text-sm disabled:opacity-50 transition-colors"
+                          >
+                            {actionLoading === lead._id ? "..." : "Decline"}
+                          </button>
+                        </div>
+                      </>
                     )}
                     {lead.status === "accepted" && (
                       <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
@@ -221,7 +228,7 @@ export default function LawyerDashboard() {
                         <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName} ({appt.clientId?.email})</p>
                         <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                         <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
-                        <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} + ₦{appt.platformFee?.toLocaleString()} platform fee</p>
+                        <p className="text-sm text-[#667085]">Consultation: ₦{appt.consultationFee?.toLocaleString()} · Payout commission: ₦{appt.lawyerPayoutFee?.toLocaleString() || 0}</p>
                         <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total: ₦{appt.totalAmount?.toLocaleString()}</p>
                         <div className="flex items-center gap-2 mt-2">
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.paymentStatus === 'paid' ? 'bg-[#ECFDF5] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}`}>{appt.paymentStatus}</span>

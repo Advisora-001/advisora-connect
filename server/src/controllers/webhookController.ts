@@ -17,7 +17,6 @@ import { processConsultationPayment } from '../services/consultationPayment';
 import { creditFractionalWalletOnce } from '../services/wallet';
 // import { createEngagementFromProposal } from './engagementController';
 
-const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
 const FEATURED_LISTING_FEE = Number(process.env.FEATURED_LISTING_FEE) || 20000;
 
 interface PaystackWebhookEvent {
@@ -203,47 +202,105 @@ async function handleChargeSuccess(event: PaystackWebhookEvent) {
   // Lead unlock payment
   if (type === 'lead_unlock' && leadId) {
     const lead = await Lead.findById(leadId);
-    if (lead && lead.paymentStatus !== 'paid') {
-      lead.paymentStatus = 'paid';
-      lead.paymentRef = reference;
-      lead.unlockedAt = new Date();
-      lead.unlockedBy = new mongoose.Types.ObjectId(metadata.lawyerId as string);
-      await lead.save();
+    if (
+      !lead ||
+      event.data.status !== 'success' ||
+      lead.status !== 'pending' ||
+      lead.paystackReference !== reference ||
+      lead.paymentStatus === 'free' ||
+      String(metadata.leadId) !== lead._id.toString() ||
+      String(metadata.lawyerId) !== lead.lawyerId.toString() ||
+      currency !== 'NGN' ||
+      !Number.isFinite(lead.leadFee) ||
+      amount !== Math.round(lead.leadFee * 100)
+    ) {
+      console.error('Ignoring lead-unlock webhook with mismatched or inactive payment details', { reference, leadId });
+      return;
+    }
 
-      await PaymentRecord.create({
-        userId: metadata.lawyerId,
-        type: 'lead_fee',
-        amount: LEAD_FEE_AMOUNT,
-        platformFee: LEAD_FEE_AMOUNT,
-        lawyerAmount: 0,
-        paystackRef: reference,
-        status: 'completed',
-        metadata: { leadId },
-      });
+    if (lead.paymentStatus === 'paid' && lead.paymentRef === reference && lead.unlockedAt) {
+      return;
+    }
 
-      // Notify lawyer
+    const lawyerProfile = await LawyerProfile.findById(lead.lawyerId).select('userId');
+    if (!lawyerProfile || lawyerProfile.userId.toString() !== String(userId)) {
+      console.error('Ignoring lead-unlock webhook with an invalid lawyer account', { reference, leadId });
+      return;
+    }
+
+    let paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+    if (
+      paymentRecord &&
+      (paymentRecord.type !== 'lead_fee' || String(paymentRecord.metadata?.leadId) !== lead._id.toString())
+    ) {
+      throw new Error(`Lead-unlock reference ${reference} is linked to another payment`);
+    }
+
+    if (!paymentRecord) {
       try {
-        if (lead.lawyerId) {
-          await createNotification(
-            lead.lawyerId.toString(),
-            'lead_unlocked',
-            'Lead Unlocked',
-            `A lead has been unlocked and paid for`,
-            `/dashboard/professional?section=enquiries`
-          );
+        paymentRecord = await PaymentRecord.create({
+          userId: lawyerProfile.userId,
+          lawyerId: lead.lawyerId,
+          clientId: lead.clientId,
+          type: 'lead_fee',
+          amount: lead.leadFee,
+          platformFee: lead.leadFee,
+          lawyerAmount: 0,
+          paystackRef: reference,
+          status: 'completed',
+          metadata: { leadId: lead._id.toString() },
+        });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 11000) throw error;
+        paymentRecord = await PaymentRecord.findOne({ paystackRef: reference });
+        if (
+          !paymentRecord ||
+          paymentRecord.type !== 'lead_fee' ||
+          String(paymentRecord.metadata?.leadId) !== lead._id.toString()
+        ) {
+          throw new Error(`Lead-unlock reference ${reference} is linked to another payment`);
         }
-      } catch {}
+      }
+    }
 
-      // Notify client
+    const unlockedLead = await Lead.findOneAndUpdate(
+      {
+        _id: lead._id,
+        lawyerId: lead.lawyerId,
+        status: 'pending',
+        paystackReference: reference,
+        paymentStatus: { $in: ['unpaid', 'pending', 'failed'] },
+      },
+      {
+        $set: {
+          paymentStatus: 'paid',
+          paymentRef: reference,
+          unlockedAt: new Date(),
+          unlockedBy: lead.lawyerId,
+        },
+      },
+      { new: true }
+    );
+
+    if (unlockedLead) {
       try {
         await createNotification(
-          lead.clientId.toString(),
+          unlockedLead.lawyerId.toString(),
+          'lead_unlocked',
+          'Lead Unlocked',
+          'Your enquiry unlock payment was confirmed',
+          '/dashboard/lawyer?section=enquiries'
+        );
+        await createNotification(
+          unlockedLead.clientId.toString(),
           'lead_unlocked',
           'Lawyer Unlocked Your Enquiry',
           'A lawyer has unlocked your enquiry and can now view your details',
           '/dashboard/client'
         );
-      } catch {}
+      } catch (notifyErr) {
+        console.error('Failed to send lead-unlock notifications:', notifyErr);
+      }
     }
     return;
   }

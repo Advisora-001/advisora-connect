@@ -538,6 +538,8 @@ class ApiClient {
         consultationType: string;
         consultationFee: number;
         platformFee: number;
+        clientSurcharge: number;
+        lawyerPayoutFee: number;
         totalAmount: number;
         status: string;
         paymentStatus: string;
@@ -546,6 +548,10 @@ class ApiClient {
       };
       paymentBreakdown: {
         consultationFee: number;
+        clientSurcharge: number;
+        clientSurchargePercent: number;
+        lawyerPayoutFee: number;
+        lawyerPayoutFeePercent: number;
         platformFee: number;
         total: number;
       };
@@ -582,7 +588,7 @@ class ApiClient {
     return this.request<{
       leadId: string;
       status: string;
-      paymentStatus: 'unpaid' | 'paid' | 'failed';
+      paymentStatus: 'unpaid' | 'paid' | 'failed' | 'pending' | 'free';
       leadFee: number;
       isUnlocked: boolean;
       clientDetails: {
@@ -774,6 +780,8 @@ class ApiClient {
       consultationType: string;
       consultationFee: number;
       platformFee: number;
+      clientSurcharge?: number;
+      lawyerPayoutFee?: number;
       totalAmount: number;
       status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
       paymentStatus: 'pending' | 'paid' | 'refunded';
@@ -807,6 +815,8 @@ class ApiClient {
       consultationType: string;
       consultationFee: number;
       platformFee: number;
+      clientSurcharge?: number;
+      lawyerPayoutFee?: number;
       totalAmount: number;
       status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
       paymentStatus: 'pending' | 'paid' | 'refunded';
@@ -1971,5 +1981,4 @@ class ApiClient {
 
 const api = new ApiClient();
 export const PLATFORM_FEE_AMOUNT = 10000;
-export const LEAD_FEE_AMOUNT = 5000;
 export default api;

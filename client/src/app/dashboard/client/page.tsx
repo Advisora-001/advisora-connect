@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -47,7 +48,7 @@ export default function ClientDashboard() {
   };
 
   const handleRetryPayment = (appointment: any) => {
-    router.push('/payment/checkout?appointmentId=' + appointment._id + '&amount=' + appointment.consultationFee);
+    router.push('/payment/checkout?appointmentId=' + appointment._id + '&amount=' + (appointment.totalAmount || appointment.consultationFee));
   };
 
   const handleBookFromAcceptedLead = async (lead: any) => {
@@ -56,7 +57,7 @@ export default function ClientDashboard() {
     setBookingLoading(lead._id);
     try {
       const response = await api.bookConsultation(lead._id, { date: ctx.date, timeSlot: ctx.timeSlot, duration: ctx.duration || 30, consultationType: ctx.consultationType || 'video' });
-      router.push(`/payment/checkout?appointmentId=${response.appointment._id}&amount=${response.paymentBreakdown.consultationFee || response.paymentBreakdown.total}`);
+      router.push(`/payment/checkout?appointmentId=${response.appointment._id}&amount=${response.paymentBreakdown.total}`);
     } catch (err: any) { toast.error('Booking failed. Please try again.'); setBookingLoading(null); }
   };
 
@@ -99,7 +100,7 @@ export default function ClientDashboard() {
                 <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" /></svg>
                 <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No enquiries yet</h3>
                 <p className="text-[#667085] mb-6">Start by finding a lawyer for your legal needs.</p>
-                <a href="/professionals" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">Browse Lawyers <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg></a>
+                <Link href="/professionals" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">Browse Lawyers <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg></Link>
               </div>
             ) : (
               <div className="space-y-4">
@@ -136,12 +137,12 @@ export default function ClientDashboard() {
                         )}
                       </div>
                     </div>
-                    {enquiry.bookingContext && enquiry.status === 'accepted' && !enquiry.bookingContext.consultationType && (
+                    {enquiry.status === 'accepted' && (
                       <button onClick={() => handleBookFromAcceptedLead(enquiry)} disabled={bookingLoading === enquiry._id} className="mt-4 w-full bg-[#00A6A6] text-white py-2.5 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors disabled:opacity-50">
                         {bookingLoading === enquiry._id ? 'Booking...' : 'Book Consultation'}
                       </button>
                     )}
-                    {enquiry.status === 'accepted' && enquiry.paymentStatus === 'paid' && enquiry.bookingContext?.consultationType && (
+                    {enquiry.status === 'booked' && enquiry.paymentStatus === 'paid' && enquiry.bookingContext?.consultationType && (
                       <div className="mt-4 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
                         <p className="font-semibold text-[#166534] mb-2">Booking Confirmed</p>
                         <p className="text-sm text-[#1B2A4A]">Your consultation has been booked. A meeting link will be provided by the lawyer.</p>
@@ -177,8 +178,9 @@ export default function ClientDashboard() {
                         <p className="text-sm text-[#667085]">Lawyer: {appt.lawyerId?.userId?.firstName} {appt.lawyerId?.userId?.lastName} ({appt.lawyerId?.userId?.email})</p>
                         <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                         <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
-                        <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} (Platform fee of 5% deducted at payout)</p>
-                        <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total to Pay: ₦{appt.consultationFee?.toLocaleString()}</p>
+                        <p className="text-sm text-[#667085]">Consultation fee: ₦{appt.consultationFee?.toLocaleString()}</p>
+                        <p className="text-sm text-[#667085]">Client surcharge (3.9%): ₦{appt.clientSurcharge?.toLocaleString() || 0}</p>
+                        <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total to Pay: ₦{(appt.totalAmount || appt.consultationFee)?.toLocaleString()}</p>
                         <div className="flex items-center gap-2 mt-2">
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.paymentStatus === 'paid' ? 'bg-[#ECFDF5] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}`}>{appt.paymentStatus}</span>
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${appt.status === 'confirmed' ? 'bg-[#EFF6FF] text-[#1E40AF]' : appt.status === 'completed' ? 'bg-[#ECFDF5] text-[#166534]' : appt.status === 'cancelled' ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-[#F5F7FA] text-[#667085]'}`}>{appt.status}</span>
@@ -214,12 +216,12 @@ export default function ClientDashboard() {
                 <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Legal Jobs</h1>
                 <p className="text-[#667085] mt-1">Manage your posted legal jobs and review proposals</p>
               </div>
-              <a href="/jobs/new" className="bg-[#1B2A4A] text-white px-5 py-2.5 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">
+              <Link href="/jobs/new" className="bg-[#1B2A4A] text-white px-5 py-2.5 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
                 Post New Job
-              </a>
+              </Link>
             </div>
             {jobsLoading ? (
               <div className="space-y-4">
@@ -250,12 +252,12 @@ export default function ClientDashboard() {
                     </svg>
                     <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No jobs posted yet</h3>
                     <p className="text-[#667085] mb-6">Post your first legal job to start receiving proposals from verified lawyers.</p>
-                    <a href="/jobs/new" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">
+                    <Link href="/jobs/new" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                       </svg>
                       Post Your First Legal Job
-                    </a>
+                    </Link>
                   </div>
                 )}
               </>

@@ -345,7 +345,7 @@ export const BookingRequestSchema = z.object({
   consultationType: z.enum(['video', 'audio', 'in-person']),
   caseSummary: z.string().max(500).optional(),
   clientName: z.string().min(1),
-  clientEmail: EmailSchema,
+  clientEmail: z.string(),
   clientPhone: PhoneSchema.optional(),
 });
 
@@ -361,6 +361,8 @@ export const BookingResponseSchema = z.object({
     duration: z.number().int(),
     consultationType: z.string(),
     consultationFee: z.number(),
+    clientSurcharge: z.number(),
+    lawyerPayoutFee: z.number(),
     platformFee: z.number(),
     totalAmount: z.number(),
     status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']),
@@ -369,9 +371,11 @@ export const BookingResponseSchema = z.object({
   }),
   paymentBreakdown: z.object({
     consultationFee: z.number(),
+    clientSurcharge: z.number(),
+    clientSurchargePercent: z.number(),
+    lawyerPayoutFee: z.number(),
+    lawyerPayoutFeePercent: z.number(),
     platformFee: z.number(), // 0 for upfront payment
-    platformFeePercent: z.number().optional(), // 5%
-    platformFeeAmount: z.number().optional(), // Calculated amount for display
     total: z.number(),
     note: z.string().optional(),
   }),
@@ -392,7 +396,7 @@ export const LeadSchema = z.object({
   clientPhone: z.string().optional(),
   enquiryMessage: z.string(),
   status: z.enum(['pending', 'accepted', 'declined', 'booked']),
-  paymentStatus: z.enum(['unpaid', 'paid', 'refunded']),
+  paymentStatus: z.enum(['unpaid', 'paid', 'failed', 'pending', 'free', 'refunded']),
   bookingContext: z.object({
     service: z.object({
       name: z.string(),
@@ -459,6 +463,8 @@ export const AppointmentSchema = z.object({
   duration: z.number().int(),
   consultationType: z.string(),
   consultationFee: z.number(),
+  clientSurcharge: z.number().optional(),
+  lawyerPayoutFee: z.number().optional(),
   platformFee: z.number(),
   totalAmount: z.number(),
   status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']),

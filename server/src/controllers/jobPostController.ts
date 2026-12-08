@@ -4,10 +4,7 @@ import JobPost from '../models/JobPost';
 import Proposal from '../models/Proposal';
 import LawyerProfile from '../models/LawyerProfile';
 import Lead from '../models/Lead';
-import { getPaystackService } from '../services/paystack';
 import { createNotification } from './notificationController';
-
-const LEAD_FEE_AMOUNT = Number(process.env.LEAD_FEE_AMOUNT) || 5000;
 
 // @desc    Create a new legal job post
 // @route   POST /api/jobs
@@ -317,8 +314,8 @@ export const submitProposal = async (req: AuthRequest, res: Response) => {
       proposedStructure,
       turnaroundTime,
       coverNote,
-      leadFee: LEAD_FEE_AMOUNT,
-      leadFeeStatus: 'unpaid',
+      leadFee: 0,
+      leadFeeStatus: 'free',
     });
 
     // Update job post
@@ -436,13 +433,15 @@ export const acceptProposal = async (req: AuthRequest, res: Response) => {
       );
     } catch {}
 
-    // Create lead for pay-per-lead flow
+    // Create a free lead for the accepted job proposal.
     const lead = await Lead.create({
       lawyerId: proposal.lawyerId,
       clientId: jobPost.clientId,
       enquiryMessage: `Hired via job post: ${jobPost.title}`,
-      leadFee: LEAD_FEE_AMOUNT,
-      platformFee: LEAD_FEE_AMOUNT,
+      leadFee: 0,
+      platformFee: 0,
+      paymentStatus: 'free',
+      unlockedAt: new Date(),
       leadType: 'consultation',
       clientName: jobPost.clientId.toString(), // Will be populated
       clientEmail: req.user?.email || '',
@@ -594,5 +593,3 @@ export const getMyProposals = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
-
-export { LEAD_FEE_AMOUNT };

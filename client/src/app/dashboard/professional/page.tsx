@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useProfessionalAppointments, useLeads, useWallet, useNotifications, useProfessional, useUpdateLawyerProfile, useUploadPhoto, useAcceptOnboardingAgreement, useSubmitDeclaration, useSubmitProfessionalVerification, useRequestPayout, useMyFirms, useCreateFirm, useFirmPlans, Firm, FirmPlan, formatPrice } from "@/hooks";
 import { useFeaturedListingStatus, usePurchaseFeaturedListing } from "@/hooks/useFeaturedListing";
 import { usePublicJobPosts, useMyProposals, useSubmitProposal } from "@/hooks/useJobPosts";
-import { LeadUnlockCard, FeaturedListingCard } from "@/components/LeadUnlockCard";
+import { FeaturedListingCard } from "@/components/LeadUnlockCard";
 import { AppSidebar, sidebarConfigs } from "@/components/AppSidebar";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, Modal, Badge, Select, Skeleton } from "@/components/ui";
 import { showToast } from "@/components/ui/Toaster";
@@ -297,7 +298,7 @@ export default function ProfessionalDashboard() {
   };
 
   // Job Board View Component
-const JobBoardView = ({ jobs, myProposals, isSubmitting, onSubmitProposal }: {
+const renderJobBoardView = ({ jobs, myProposals, isSubmitting, onSubmitProposal }: {
   jobs: any[];
   myProposals: any[];
   isSubmitting: boolean;
@@ -606,12 +607,12 @@ const handleSubmitVerification = async () => {
                 ))}
               </div>
             ) : (
-              <JobBoardView
-                jobs={publicJobsData?.jobPosts || []}
-                myProposals={myProposalsData || []}
-                isSubmitting={isSubmittingProposal}
-                onSubmitProposal={handleSubmitProposal}
-              />
+              renderJobBoardView({
+                jobs: publicJobsData?.jobPosts || [],
+                myProposals: myProposalsData || [],
+                isSubmitting: isSubmittingProposal,
+                onSubmitProposal: handleSubmitProposal,
+              })
             )}
           </div>
         )}
@@ -648,38 +649,32 @@ const handleSubmitVerification = async () => {
                           </div>
                         )}
                       </div>
-                      {/* Pay-per-lead unlock card for pending unpaid leads */}
-                      {lead.status === "pending" && lead.paymentStatus === "unpaid" && (
-                        <LeadUnlockCard lead={lead} onLeadUnlocked={() => refetchLeads()} />
-                      )}
-                      {lead.status === "pending" && lead.paymentStatus === "paid" && (
+                      {lead.status === "pending" && (
                         <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20 animate-fade-in">
                           <div className="flex items-center justify-between mb-2">
-                            <p className="font-semibold text-[#166534]">Contact Details (Unlocked)</p>
-                            <Badge variant="success" size="sm">Unlocked</Badge>
+                            <p className="font-semibold text-[#166534]">Contact Details</p>
+                            <Badge variant="success" size="sm">Enquiry is free</Badge>
                           </div>
                           <p className="text-[#1B2A4A] text-sm">📧 {lead.clientEmail}</p>
                           {lead.clientPhone && <p className="text-[#1B2A4A] text-sm">📱 {lead.clientPhone}</p>}
-                        </div>
-                      )}
-                      {lead.status === "pending" && !lead.paymentStatus && (
-                        <div className="flex gap-3">
-                          <Button
-                            onClick={() => handleRespond(lead._id, "accepted")}
-                            disabled={lead.responding || actionLoading === lead._id}
-                            variant="success"
-                            size="sm"
-                          >
-                            {actionLoading === lead._id ? "..." : "Accept"}
-                          </Button>
-                          <Button
-                            onClick={() => handleRespond(lead._id, "declined")}
-                            disabled={lead.responding || actionLoading === lead._id}
-                            variant="danger"
-                            size="sm"
-                          >
-                            {actionLoading === lead._id ? "..." : "Decline"}
-                          </Button>
+                          <div className="mt-3 flex gap-3">
+                            <Button
+                              onClick={() => handleRespond(lead._id, "accepted")}
+                              disabled={lead.responding || actionLoading === lead._id}
+                              variant="success"
+                              size="sm"
+                            >
+                              {actionLoading === lead._id ? "..." : "Accept"}
+                            </Button>
+                            <Button
+                              onClick={() => handleRespond(lead._id, "declined")}
+                              disabled={lead.responding || actionLoading === lead._id}
+                              variant="danger"
+                              size="sm"
+                            >
+                              {actionLoading === lead._id ? "..." : "Decline"}
+                            </Button>
+                          </div>
                         </div>
                       )}
                       {lead.status === "accepted" && (
@@ -729,7 +724,7 @@ const handleSubmitVerification = async () => {
                           <p className="text-sm text-[#667085]">Client: {appt.clientId?.firstName} {appt.clientId?.lastName} ({appt.clientId?.email})</p>
                           <p className="text-sm text-[#667085]">Date: {new Date(appt.date).toLocaleDateString()} at {appt.timeSlot}</p>
                           <p className="text-sm text-[#667085]">Duration: {appt.duration} minutes</p>
-                          <p className="text-sm text-[#667085]">Fee: ₦{appt.consultationFee?.toLocaleString()} + ₦{appt.platformFee?.toLocaleString()} platform fee</p>
+                          <p className="text-sm text-[#667085]">Consultation: ₦{appt.consultationFee?.toLocaleString()} · Payout commission: ₦{appt.lawyerPayoutFee?.toLocaleString() || 0}</p>
                           <p className="text-sm font-semibold mt-1 text-[#1B2A4A]">Total: ₦{appt.totalAmount?.toLocaleString()}</p>
                           <div className="flex items-center gap-2 mt-2">
                             <Badge variant={appt.paymentStatus === 'paid' ? 'success' : 'warning'} size="sm">{appt.paymentStatus}</Badge>
@@ -1010,7 +1005,6 @@ const handleSubmitVerification = async () => {
                 {professional?.verificationStatus === "verified" && (
                   <div className="mt-4">
                     <FeaturedListingCard
-                      professionalId={professional._id}
                       isActive={featuredStatus?.isActive || false}
                       endDate={featuredStatus?.endDate}
                       onPurchase={() => purchaseFeatured(professional._id)}
@@ -1066,7 +1060,7 @@ const handleSubmitVerification = async () => {
                   <p className="text-3xl font-bold text-[#1B2A4A] mt-2">₦{wallet?.balance?.toLocaleString() || 0}</p>
                 </Card>
                 <Card>
-                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Platform Fees (5%)</p>
+                  <p className="text-sm font-medium text-[#667085] uppercase tracking-wide">Platform Fees</p>
                   <p className="text-3xl font-bold text-[#F59E0B] mt-2">₦{wallet?.platformFeesOwed?.toLocaleString() || 0}</p>
                 </Card>
                 <Card>
@@ -1084,7 +1078,7 @@ const handleSubmitVerification = async () => {
             <Card className="max-w-lg mb-6">
               <CardHeader>
                 <CardTitle>Request Payout</CardTitle>
-                <CardDescription>Platform fee of 5% will be deducted from your payout. Ensure your bank details are saved in Payout Settings.</CardDescription>
+                <CardDescription>A 3.9% commission on consultation earnings will be deducted from your payout. Ensure your bank details are saved in Payout Settings.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-col gap-3">
@@ -1095,7 +1089,7 @@ const handleSubmitVerification = async () => {
                         <p className="font-semibold text-[#1B2A4A]">₦{wallet?.balance?.toLocaleString() || 0}</p>
                       </div>
                       <div>
-                        <p className="text-[#667085]">Platform Fees (5%)</p>
+                        <p className="text-[#667085]">Platform Fees</p>
                         <p className="font-semibold text-[#F59E0B]">₦{wallet?.platformFeesOwed?.toLocaleString() || 0}</p>
                       </div>
                       <div>
@@ -1162,12 +1156,12 @@ const handleSubmitVerification = async () => {
                 <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">Fractional GC Dashboard</h3>
                 <p className="text-[#667085] mb-6">View and manage your fractional GC requests, proposals, and active engagements.</p>
                 <div className="flex flex-wrap gap-4 justify-center">
-                  <a href="/dashboard/professional?section=enquiries" className="bg-[#00A6A6] text-white px-6 py-3 rounded-lg hover:bg-[#008F8F] transition-colors font-semibold">
+                  <Link href="/dashboard/professional?section=enquiries" className="bg-[#00A6A6] text-white px-6 py-3 rounded-lg hover:bg-[#008F8F] transition-colors font-semibold">
                     View Requests
-                  </a>
-                  <a href="/fractional/my-proposals" className="border-2 border-[#00A6A6] text-[#00A6A6] px-6 py-3 rounded-lg hover:bg-[#00A6A6] hover:text-white transition-colors font-semibold">
+                  </Link>
+                  <Link href="/fractional/my-proposals" className="border-2 border-[#00A6A6] text-[#00A6A6] px-6 py-3 rounded-lg hover:bg-[#00A6A6] hover:text-white transition-colors font-semibold">
                     My Proposals
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>

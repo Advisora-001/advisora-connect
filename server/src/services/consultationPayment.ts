@@ -3,6 +3,10 @@ import Appointment from '../models/Appointment';
 import Lead from '../models/Lead';
 import PaymentRecord from '../models/PaymentRecord';
 import { creditConsultationWalletOnce } from './wallet';
+import {
+  CONSULTATION_PLATFORM_FEE_PERCENT,
+  LEGACY_CONSULTATION_PAYOUT_FEE_PERCENT,
+} from '../constants/consultationFees';
 
 interface ConsultationPaymentInput {
   reference: string;
@@ -59,6 +63,13 @@ export async function processConsultationPayment({
     throw new ConsultationPaymentError('Appointment has already been paid with a different reference', 409);
   }
 
+  const clientSurcharge = appointment.clientSurcharge ?? 0;
+  const lawyerPayoutFee = appointment.lawyerPayoutFee ??
+    Math.round(appointment.consultationFee * LEGACY_CONSULTATION_PAYOUT_FEE_PERCENT / 100);
+  const payoutFeePercent = appointment.lawyerPayoutFee === undefined
+    ? LEGACY_CONSULTATION_PAYOUT_FEE_PERCENT
+    : CONSULTATION_PLATFORM_FEE_PERCENT;
+
   const claimedAppointment = await Appointment.findOneAndUpdate(
     {
       _id: appointment._id,
@@ -90,12 +101,17 @@ export async function processConsultationPayment({
         lawyerId: appointment.lawyerId,
         clientId: appointment.clientId,
         amount: appointment.totalAmount,
-        platformFee: Math.round(appointment.consultationFee * 5 / 100),
-        lawyerAmount: appointment.consultationFee,
+        platformFee: clientSurcharge + lawyerPayoutFee,
+        lawyerAmount: appointment.consultationFee - lawyerPayoutFee,
         paystackRef: reference,
         status: 'completed',
         type: 'consultation',
-        metadata: { platformFeePercent: 5 },
+        metadata: {
+          clientSurcharge,
+          clientSurchargePercent: appointment.clientSurcharge === undefined ? 0 : CONSULTATION_PLATFORM_FEE_PERCENT,
+          lawyerPayoutFee,
+          lawyerPayoutFeePercent: payoutFeePercent,
+        },
       });
       isNewPayment = true;
     } catch (error) {
@@ -112,13 +128,12 @@ export async function processConsultationPayment({
     }
   }
 
-  const platformFee = Math.round(claimedAppointment.consultationFee * 5 / 100);
   await creditConsultationWalletOnce({
     lawyerId: claimedAppointment.lawyerId,
     appointmentId: claimedAppointment._id,
     paymentRef: reference,
     amount: claimedAppointment.consultationFee,
-    platformFee,
+    platformFee: lawyerPayoutFee,
     description: `Consultation payment - ${claimedAppointment.consultationType}`,
   });
 

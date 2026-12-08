@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -16,20 +16,16 @@ function PaymentCheckoutContent() {
 
   const appointmentId = searchParams.get("appointmentId");
   const amount = searchParams.get("amount");
+  const userEmail = user?.email;
 
-  useEffect(() => {
-    if (!appointmentId || !amount) { router.push("/dashboard/client"); return; }
-    handlePayment();
-  }, [appointmentId, amount]);
-
-  const handlePayment = async () => {
-    if (!appointmentId || !amount || !user?.email) return;
+  const handlePayment = useCallback(async () => {
+    if (!appointmentId || !amount || !userEmail) return;
     setLoading(true);
     try {
       const response = await api.initializePayment({
         appointmentId,
         amount: Number(amount),
-        email: user.email,
+        email: userEmail,
         metadata: { type: "consultation", appointmentId }
       });
       const authUrl = response?.authorizationUrl;
@@ -37,7 +33,12 @@ function PaymentCheckoutContent() {
       else { setError("Failed to initialize payment - no authorization URL"); }
     } catch (err) { setError(err instanceof Error ? err.message : "Payment initialization failed"); }
     finally { setLoading(false); }
-  };
+  }, [appointmentId, amount, userEmail]);
+
+  useEffect(() => {
+    if (!appointmentId || !amount) { router.push("/dashboard/client"); return; }
+    void handlePayment();
+  }, [appointmentId, amount, handlePayment, router]);
 
   if (loading) return (
     <div className="min-h-[calc(100vh-200px)] flex items-center justify-center py-12 px-4">
@@ -63,7 +64,7 @@ function PaymentCheckoutContent() {
         <h2 className="text-xl font-bold text-[#1B2A4A] mb-2">Proceeding to Payment</h2>
         <p className="text-[#667085] mb-6 text-sm">You will be redirected to Paystack to complete your payment.</p>
         <p className="text-lg font-bold text-[#1B2A4A]">Total: ₦{Number(amount).toLocaleString()}</p>
-        <p className="text-sm text-[#5DBB63] mt-2">Consultation Fee (Platform fee of 5% deducted at payout)</p>
+        <p className="text-sm text-[#5DBB63] mt-2">Any applicable client surcharge is included in this total.</p>
       </div>
     </div>
   );

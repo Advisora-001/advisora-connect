@@ -8,7 +8,7 @@ import { showToast } from '@/components/ui/Toaster';
 export interface LeadPaymentStatus {
   leadId: string;
   status: string;
-  paymentStatus: 'unpaid' | 'paid' | 'failed';
+  paymentStatus: 'unpaid' | 'paid' | 'failed' | 'pending' | 'free';
   leadFee: number;
   isUnlocked: boolean;
   clientDetails: {
@@ -102,5 +102,5 @@ export function useVerifyLeadUnlock() {
 
 // Helper: Check if lead is unlocked
 export function isLeadUnlocked(lead: { paymentStatus?: string; unlockedAt?: string }): boolean {
-  return lead.paymentStatus === 'paid' && !!lead.unlockedAt;
+  return !!lead.unlockedAt;
 }

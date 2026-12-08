@@ -9,7 +9,7 @@ export interface IProposal extends Document {
   coverNote: string;
   status: 'pending' | 'under-review' | 'accepted' | 'declined' | 'withdrawn';
   leadFee: number;
-  leadFeeStatus: 'unpaid' | 'paid' | 'failed';
+  leadFeeStatus: 'unpaid' | 'paid' | 'failed' | 'free';
   paystackReference?: string;
   unlockedAt?: Date;
   clientResponse?: string;
@@ -60,12 +60,12 @@ const proposalSchema = new Schema<IProposal>(
     },
     leadFee: {
       type: Number,
-      default: 5000,
+      default: 0,
     },
     leadFeeStatus: {
       type: String,
-      enum: ['unpaid', 'paid', 'failed'],
-      default: 'unpaid',
+      enum: ['unpaid', 'paid', 'failed', 'free'],
+      default: 'free',
     },
     paystackReference: {
       type: String,
