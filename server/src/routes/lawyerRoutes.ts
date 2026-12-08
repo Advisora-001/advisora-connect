@@ -7,7 +7,7 @@ const router = Router();
 
 router.get('/', getLawyers);
 router.get('/list', getLawyersList);
-router.get('/:id/availability', protect, getAvailability);
+router.get('/:id/availability', getAvailability);
 router.get('/:id', protect, getLawyerById);
 router.put('/profile', protect, authorize('lawyer'), updateProfile);
 router.post('/verify', protect, authorize('lawyer'), submitVerification);

@@ -8,6 +8,7 @@ import {
   getWallet,
   requestPayout,
 } from '../controllers/professionalProfileController';
+import { getAvailability } from '../controllers/lawyerController';
 import { getFeaturedStatus, initializeFeaturedPurchase, verifyFeaturedPurchase } from '../controllers/featuredListingController';
 import { protect, authorize } from '../middleware/auth';
 
@@ -16,6 +17,7 @@ const router = Router();
 // Public routes — professionals page now fetches from LawyerProfile
 router.get('/', getProfessionals);
 router.get('/:id', getProfessionalById);
+router.get('/:id/availability', getAvailability);
 
 // Protected routes (any authenticated professional)
 router.put('/profile', protect, updateProfile);

@@ -7,6 +7,8 @@ import api from "@/lib/api";
 import LawyerSidebar from "@/components/lawyer/Sidebar";
 import { toast } from "sonner";
 
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
 export default function LawyerDashboard() {
   const { user, profile, loading, refreshUser } = useAuth();
   const router = useRouter();
@@ -347,6 +349,32 @@ export default function LawyerDashboard() {
                     <option value="7:00 PM">7:00 PM</option>
                   </select>
                 </div>
+              </div>
+              <div>
+                <p className="block text-sm font-medium text-[#1B2A4A] mb-2">Available Days</p>
+                <div className="flex flex-wrap gap-2">
+                  {WEEKDAYS.map((day) => {
+                    const selectedDays: string[] = profileForm.availableDays || [];
+                    const selected = selectedDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setProfileForm({
+                          ...profileForm,
+                          availableDays: selected
+                            ? selectedDays.filter((selectedDay) => selectedDay !== day)
+                            : [...selectedDays, day],
+                        })}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selected ? "bg-[#1B2A4A] text-white" : "bg-[#EEF2F7] text-[#667085] hover:bg-[#E5EAF0]"}`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-[#667085] mt-2">Select the weekdays clients can book. Save changes to apply.</p>
               </div>
               <div className="flex items-center gap-3">
                 <input type="checkbox" id="isAvailable" checked={profileForm.isAvailable ?? true} onChange={(e) => setProfileForm({ ...profileForm, isAvailable: e.target.checked })} className="w-5 h-5 text-[#00A6A6] border-[#E5EAF0] rounded focus:ring-2 focus:ring-[#00A6A6]/20" />

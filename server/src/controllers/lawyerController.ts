@@ -334,7 +334,7 @@ const uploadPhoto = async (req: AuthRequest, res: Response) => {
 
 // @desc    Get lawyer availability for a given date
 // @route   GET /api/lawyers/:id/availability?date=YYYY-MM-DD
-const getAvailability = async (req: AuthRequest, res: Response) => {
+const getAvailability = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { date } = req.query;
@@ -348,8 +348,27 @@ const getAvailability = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'Lawyer not found' });
     }
 
-    const requestedDate = new Date(date);
-    const dayOfWeek = requestedDate.toLocaleDateString('en-US', { weekday: 'long' });
+    const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (!dateParts) {
+      return res.status(400).json({ message: 'Date must use YYYY-MM-DD format' });
+    }
+
+    const year = Number(dateParts[1]);
+    const month = Number(dateParts[2]);
+    const day = Number(dateParts[3]);
+    const requestedDate = new Date(Date.UTC(year, month - 1, day));
+    if (
+      requestedDate.getUTCFullYear() !== year ||
+      requestedDate.getUTCMonth() !== month - 1 ||
+      requestedDate.getUTCDate() !== day
+    ) {
+      return res.status(400).json({ message: 'Date is invalid' });
+    }
+    const dayOfWeek = requestedDate.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+
+    if (lawyer.isAvailable === false) {
+      return res.json({ available: false, slots: [], reason: 'Lawyer is not accepting consultations' });
+    }
 
     // Check if lawyer is available on this day
     if (!lawyer.availableDays?.includes(dayOfWeek)) {
@@ -357,17 +376,16 @@ const getAvailability = async (req: AuthRequest, res: Response) => {
     }
 
     // Parse available hours
-    const availableFrom = lawyer.availableHours?.split('-')[0]?.trim() || '9:00 AM';
-    const availableTo = lawyer.availableHours?.split('-')[1]?.trim() || '5:00 PM';
+    const [legacyFrom, legacyTo] = lawyer.availableHours?.split('-').map((time) => time.trim()) || [];
+    const availableFrom = lawyer.availableFrom || legacyFrom || '9:00 AM';
+    const availableTo = lawyer.availableTo || legacyTo || '5:00 PM';
 
     // Generate time slots (30-min intervals)
     const slots = generateTimeSlots(availableFrom, availableTo, 30);
 
     // Get existing appointments for this lawyer on this date
-    const startOfDay = new Date(requestedDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(requestedDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const startOfDay = requestedDate;
+    const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
 
     const existingAppointments = await Appointment.find({
       lawyerId: id,

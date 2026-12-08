@@ -53,18 +53,25 @@ function BookingWizardContent() {
 
   useEffect(() => {
     if (!selectedDate || !lawyerId) return;
+    let active = true;
     setAvailLoading(true);
+    setAvailability(null);
+    setSelectedTime("");
     api
       .getLawyerAvailability(lawyerId as string, selectedDate)
       .then((data) => {
-        setAvailability(data);
-        setAvailLoading(false);
-        setSelectedTime("");
+        if (active) setAvailability(data);
       })
       .catch(() => {
-        setAvailability(null);
-        setAvailLoading(false);
+        if (active) setAvailability(null);
+      })
+      .finally(() => {
+        if (active) setAvailLoading(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, [selectedDate, lawyerId]);
 
   const daysInMonth = (date: Date) =>
@@ -81,13 +88,11 @@ function BookingWizardContent() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (d < today) return false;
-    if (!lawyer?.availableDays?.includes(dayName)) return false;
+    if (lawyer?.isAvailable === false || !lawyer?.availableDays?.includes(dayName)) return false;
     return true;
   };
   const formatDate = (day: number) =>
-    new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day)
-      .toISOString()
-      .split("T")[0];
+    `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return "";
     const d = new Date(dateStr + "T00:00:00");
