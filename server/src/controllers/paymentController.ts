@@ -7,7 +7,7 @@ import Appointment from '../models/Appointment';
 import { sendEmail } from '../services/email';
 import { createNotification } from './notificationController';
 import { createGoogleMeetEvent } from '../services/googleCalendar';
-import { getPaystackService } from '../services/paystack';
+import { getPaystackService, PaystackConfigurationError } from '../services/paystack';
 import { ConsultationPaymentError, processConsultationPayment } from '../services/consultationPayment';
 
 const PLATFORM_FEE_AMOUNT = Number(process.env.PLATFORM_FEE_AMOUNT) || 10000;
@@ -65,6 +65,9 @@ const initializePayment = async (req: AuthRequest, res: Response) => {
     res.json(initResponse.data);
   } catch (error: any) {
     console.error('Payment initialization error:', error.response?.data || error.message);
+    if (error instanceof PaystackConfigurationError) {
+      return res.status(503).json({ message: 'Online payments are temporarily unavailable. Please contact support.' });
+    }
     res.status(500).json({
       message: 'Payment initialization failed',
       error: process.env.NODE_ENV === 'development' ? error.response?.data || (error as Error).message : undefined

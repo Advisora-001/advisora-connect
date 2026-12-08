@@ -2,8 +2,13 @@ import axios, { AxiosInstance } from 'axios';
 
 export interface PaystackConfig {
   secretKey: string;
-  publicKey: string;
-  webhookSecret: string;
+}
+
+export class PaystackConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PaystackConfigurationError';
+  }
 }
 
 export interface PaystackCustomer {
@@ -190,7 +195,7 @@ export class PaystackService {
   // Webhook Verification
   verifyWebhookSignature(payload: string, signature: string): boolean {
     const crypto = require('crypto');
-    const hash = crypto.createHmac('sha512', this.config.webhookSecret).update(payload).digest('hex');
+    const hash = crypto.createHmac('sha512', this.config.secretKey).update(payload).digest('hex');
     return hash === signature;
   }
 
@@ -210,17 +215,13 @@ let paystackInstance: PaystackService | null = null;
 export function getPaystackService(): PaystackService {
   if (!paystackInstance) {
     const secretKey = process.env.PAYSTACK_SECRET_KEY;
-    const publicKey = process.env.PAYSTACK_PUBLIC_KEY;
-    const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET;
 
-    if (!secretKey || !publicKey || !webhookSecret) {
-      throw new Error('Paystack configuration missing. Check environment variables.');
+    if (!secretKey) {
+      throw new PaystackConfigurationError('PAYSTACK_SECRET_KEY is not configured on the server.');
     }
 
     paystackInstance = new PaystackService({
       secretKey,
-      publicKey,
-      webhookSecret,
     });
   }
   return paystackInstance;
