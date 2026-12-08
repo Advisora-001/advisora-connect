@@ -645,7 +645,9 @@ class ApiClient {
   }) {
     return this.request<{
       authorizationUrl: string;
+      authorization_url?: string;
       accessCode: string;
+      access_code?: string;
       reference: string;
     }>('/payments/initialize', { method: 'POST', body: data });
   }

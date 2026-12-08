@@ -58,11 +58,16 @@ const initializePayment = async (req: AuthRequest, res: Response) => {
       },
     });
 
-    if (!initResponse.status) {
-      return res.status(400).json({ message: 'Paystack initialization failed', data: initResponse });
+    if (!initResponse.status || !initResponse.data?.authorization_url) {
+      console.error('Paystack did not return an authorization URL:', initResponse.message);
+      return res.status(502).json({ message: initResponse.message || 'Paystack did not return a payment URL' });
     }
 
-    res.json(initResponse.data);
+    res.json({
+      authorizationUrl: initResponse.data.authorization_url,
+      accessCode: initResponse.data.access_code,
+      reference: initResponse.data.reference,
+    });
   } catch (error: any) {
     console.error('Payment initialization error:', error.response?.data || error.message);
     if (error instanceof PaystackConfigurationError) {

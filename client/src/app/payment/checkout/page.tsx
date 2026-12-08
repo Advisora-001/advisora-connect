@@ -28,7 +28,7 @@ function PaymentCheckoutContent() {
         email: userEmail,
         metadata: { type: "consultation", appointmentId }
       });
-      const authUrl = response?.authorizationUrl;
+      const authUrl = response?.authorizationUrl || response?.authorization_url;
       if (authUrl) { window.location.href = authUrl; }
       else { setError("Failed to initialize payment - no authorization URL"); }
     } catch (err) { setError(err instanceof Error ? err.message : "Payment initialization failed"); }
