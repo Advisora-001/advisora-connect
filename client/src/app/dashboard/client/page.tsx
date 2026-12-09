@@ -9,15 +9,34 @@ import ClientSidebar from '@/components/client/Sidebar';
 import { toast } from 'sonner';
 import { useMyJobPosts } from '@/hooks/useJobPosts';
 import { JobCard } from '@/components/JobCard';
+import { Badge } from '@/components/ui/Badge';
+
+const CLIENT_ENQUIRY_FILTERS = [
+  { value: 'all', label: 'All enquiries' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'booked', label: 'Booked' },
+  { value: 'declined', label: 'Declined' },
+] as const;
+
+const CLIENT_ENQUIRY_STATUS_STYLES = {
+  pending: { label: 'Awaiting response', variant: 'warning' as const },
+  accepted: { label: 'Accepted', variant: 'success' as const },
+  booked: { label: 'Booked', variant: 'info' as const },
+  declined: { label: 'Declined', variant: 'danger' as const },
+};
 
 export default function ClientDashboard() {
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
   const [enquiries, setEnquiries] = useState<any[]>([]);
+  const [enquiriesLoading, setEnquiriesLoading] = useState(true);
+  const [enquiriesError, setEnquiriesError] = useState(false);
+  const [enquiryFilter, setEnquiryFilter] = useState<(typeof CLIENT_ENQUIRY_FILTERS)[number]['value']>('all');
+  const [enquirySearch, setEnquirySearch] = useState('');
   const [activeSection, setActiveSection] = useState<
     'dashboard' | 'jobs' | 'enquiries' | 'appointments' | 'profile'
   >('dashboard');
-  const [expandedEnquiry, setExpandedEnquiry] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [bookingLoading, setBookingLoading] = useState<string | null>(null);
   const [profileForm, setProfileForm] = useState({ firstName: '', lastName: '', phone: '' });
@@ -33,7 +52,18 @@ export default function ClientDashboard() {
     if (user) setProfileForm({ firstName: user.firstName || '', lastName: user.lastName || '', phone: user.phone || '' });
   }, [user, loading]);
 
-  async function fetchEnquiries() { try { const data = await api.getMyEnquiries(); setEnquiries(data.leads); } catch {} }
+  async function fetchEnquiries() {
+    setEnquiriesLoading(true);
+    setEnquiriesError(false);
+    try {
+      const data = await api.getMyEnquiries();
+      setEnquiries(data.leads || []);
+    } catch {
+      setEnquiriesError(true);
+    } finally {
+      setEnquiriesLoading(false);
+    }
+  }
   async function fetchAppointments() { try { const data = await api.getMyAppointments(); setAppointments(data.appointments || []); } catch {} }
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -68,6 +98,25 @@ export default function ClientDashboard() {
   const pendingEnquiries = enquiries.filter((e: any) => e.status === 'pending');
   const acceptedEnquiries = enquiries.filter((e: any) => e.status === 'accepted');
   const bookedEnquiries = enquiries.filter((e: any) => e.status === 'booked');
+  const declinedEnquiries = enquiries.filter((e: any) => e.status === 'declined');
+  const enquiryCounts = {
+    all: enquiries.length,
+    pending: pendingEnquiries.length,
+    accepted: acceptedEnquiries.length,
+    booked: bookedEnquiries.length,
+    declined: declinedEnquiries.length,
+  };
+  const normalizedEnquirySearch = enquirySearch.trim().toLowerCase();
+  const visibleEnquiries = enquiries
+    .filter((enquiry: any) => enquiryFilter === 'all' || enquiry.status === enquiryFilter)
+    .filter((enquiry: any) => {
+      if (!normalizedEnquirySearch) return true;
+      const lawyerName = `${enquiry.lawyerId?.userId?.firstName || ''} ${enquiry.lawyerId?.userId?.lastName || ''}`;
+      return `${lawyerName} ${enquiry.enquiryMessage || ''} ${enquiry.bookingContext?.service?.name || ''}`
+        .toLowerCase()
+        .includes(normalizedEnquirySearch);
+    })
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
     <div className="flex min-h-[calc(100vh-64px)]">
@@ -93,68 +142,233 @@ export default function ClientDashboard() {
 
         {/* Enquiries */}
         {activeSection === 'enquiries' && (
-          <div>
-            <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">My Enquiries</h1><p className="text-[#667085] mt-1">Track your legal enquiries and booking requests</p></div>
-            {enquiries.length === 0 ? (
-              <div className="bg-white rounded-xl border border-[#E5EAF0] p-12 text-center">
-                <svg className="w-16 h-16 mx-auto text-[#94A3B8] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 7v.01" /></svg>
-                <h3 className="text-lg font-semibold text-[#1B2A4A] mb-2">No enquiries yet</h3>
-                <p className="text-[#667085] mb-6">Start by finding a lawyer for your legal needs.</p>
-                <Link href="/professionals" className="inline-flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold transition-colors">Browse Lawyers <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg></Link>
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-[#1B2A4A]">My Enquiries</h1>
+                <p className="mt-1 text-[#667085]">Track messages and booking requests sent to lawyers.</p>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {enquiries.map((enquiry: any) => (
-                  <div key={enquiry._id} className="bg-white rounded-xl border border-[#E5EAF0] p-5 hover:bg-[#F5F7FA] transition-colors">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className="font-semibold text-[#1B2A4A]">{enquiry.bookingContext?.service?.name || 'Legal Enquiry'}</p>
-                        <p className="text-sm text-[#667085] mt-1">{new Date(enquiry.createdAt).toLocaleDateString()} • Lawyer: {enquiry.lawyerId?.userId?.firstName} {enquiry.lawyerId?.userId?.lastName}</p>
+              <button
+                type="button"
+                onClick={fetchEnquiries}
+                disabled={enquiriesLoading}
+                className="inline-flex items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-4 py-2.5 text-sm font-semibold text-[#344054] transition hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg className={`mr-2 h-4 w-4 ${enquiriesLoading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7v5h-5M4 17v-5h5m10.2-2A7.5 7.5 0 006.4 6.4L4 9m16 6-2.4 2.6A7.5 7.5 0 014.8 14" />
+                </svg>
+                {enquiriesLoading ? 'Refreshing…' : 'Refresh'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                { label: 'Total enquiries', count: enquiryCounts.all, color: 'text-[#1B2A4A]', icon: '✉' },
+                { label: 'Pending', count: enquiryCounts.pending, color: 'text-[#B45309]', icon: '◷' },
+                { label: 'Accepted', count: enquiryCounts.accepted, color: 'text-[#15803D]', icon: '✓' },
+                { label: 'Booked', count: enquiryCounts.booked, color: 'text-[#1D4ED8]', icon: '▣' },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl border border-[#E5EAF0] bg-white p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-[#667085]">{item.label}</p>
+                      <p className={`mt-2 text-2xl font-bold ${item.color}`}>{item.count}</p>
+                    </div>
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5F7FA] text-lg ${item.color}`} aria-hidden="true">
+                      {item.icon}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-[#E5EAF0] bg-white shadow-sm">
+              <div className="border-b border-[#E5EAF0] p-4 sm:p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="relative w-full lg:max-w-sm">
+                    <label className="sr-only" htmlFor="client-enquiry-search">Search enquiries</label>
+                    <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path strokeLinecap="round" d="m16 16 4 4" />
+                    </svg>
+                    <input
+                      id="client-enquiry-search"
+                      type="search"
+                      value={enquirySearch}
+                      onChange={(event) => setEnquirySearch(event.target.value)}
+                      placeholder="Search lawyer, service or message"
+                      className="w-full rounded-lg border border-[#E5EAF0] bg-white py-2.5 pl-10 pr-3 text-sm text-[#1B2A4A] outline-none transition focus:border-[#00A6A6] focus:ring-2 focus:ring-[#00A6A6]/15"
+                    />
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter enquiries by status">
+                    {CLIENT_ENQUIRY_FILTERS.map((filter) => (
+                      <button
+                        key={filter.value}
+                        type="button"
+                        aria-pressed={enquiryFilter === filter.value}
+                        onClick={() => setEnquiryFilter(filter.value)}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition ${
+                          enquiryFilter === filter.value
+                            ? 'bg-[#1B2A4A] text-white shadow-sm'
+                            : 'bg-[#F5F7FA] text-[#667085] hover:bg-[#EEF2F7] hover:text-[#1B2A4A]'
+                        }`}
+                      >
+                        {filter.label}
+                        <span className={`rounded-full px-1.5 py-0.5 text-xs ${
+                          enquiryFilter === filter.value ? 'bg-white/15 text-white' : 'bg-white text-[#667085]'
+                        }`}>
+                          {enquiryCounts[filter.value]}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {enquiriesError ? (
+                <div className="px-6 py-14 text-center" role="alert">
+                  <p className="font-semibold text-[#1B2A4A]">We couldn’t load your enquiries.</p>
+                  <p className="mt-1 text-sm text-[#667085]">Check your connection and try again.</p>
+                  <button
+                    type="button"
+                    onClick={fetchEnquiries}
+                    disabled={enquiriesLoading}
+                    className="mt-4 rounded-lg bg-[#1B2A4A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#16213A] disabled:opacity-60"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : enquiriesLoading ? (
+                <div className="space-y-4 p-4 sm:p-5" aria-label="Loading enquiries">
+                  {[...Array(3)].map((_, index) => (
+                    <div key={index} className="animate-pulse rounded-xl border border-[#E5EAF0] p-5">
+                      <div className="h-4 w-1/3 rounded bg-[#E5EAF0]" />
+                      <div className="mt-3 h-3 w-1/4 rounded bg-[#EEF2F7]" />
+                      <div className="mt-5 h-3 w-full rounded bg-[#EEF2F7]" />
+                      <div className="mt-2 h-3 w-2/3 rounded bg-[#EEF2F7]" />
+                    </div>
+                  ))}
+                </div>
+              ) : enquiries.length === 0 ? (
+                <div className="px-6 py-16 text-center">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF2F7] text-[#667085]" aria-hidden="true">
+                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 6.75A2.25 2.25 0 015.25 4.5h13.5A2.25 2.25 0 0121 6.75v10.5a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 17.25V6.75Zm0 .75 7.76 5.17a2.25 2.25 0 002.48 0L21 7.5" />
+                    </svg>
+                  </span>
+                  <h2 className="mt-4 font-semibold text-[#1B2A4A]">No enquiries yet</h2>
+                  <p className="mt-1 text-sm text-[#667085]">Start by finding a lawyer for your legal needs.</p>
+                  <Link href="/professionals" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#1B2A4A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#16213A]">
+                    Browse lawyers
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
+                  </Link>
+                </div>
+              ) : visibleEnquiries.length === 0 ? (
+                <div className="px-6 py-16 text-center">
+                  <h2 className="font-semibold text-[#1B2A4A]">No matching enquiries</h2>
+                  <p className="mt-1 text-sm text-[#667085]">Try another status or search term.</p>
+                  <button
+                    type="button"
+                    className="mt-3 text-sm font-semibold text-[#008F8F] hover:underline"
+                    onClick={() => {
+                      setEnquiryFilter('all');
+                      setEnquirySearch('');
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#E5EAF0]" aria-live="polite">
+                  {visibleEnquiries.map((enquiry: any) => {
+                    const status = CLIENT_ENQUIRY_STATUS_STYLES[enquiry.status as keyof typeof CLIENT_ENQUIRY_STATUS_STYLES];
+                    const lawyerName = `${enquiry.lawyerId?.userId?.firstName || ''} ${enquiry.lawyerId?.userId?.lastName || ''}`.trim() || 'Lawyer';
+                    const createdAt = new Date(enquiry.createdAt);
+                    const createdAtLabel = Number.isNaN(createdAt.getTime())
+                      ? 'Date unavailable'
+                      : createdAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+                    return (
+                      <article key={enquiry._id} className="p-4 transition-colors hover:bg-[#FAFBFC] sm:p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="font-semibold text-[#1B2A4A]">
+                                {enquiry.bookingContext?.service?.name || 'Legal enquiry'}
+                              </h2>
+                              <Badge variant={status?.variant ?? 'outline'} size="sm" dot>
+                                {status?.label ?? enquiry.status}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-sm text-[#667085]">
+                              Lawyer: {lawyerName} <span aria-hidden="true">·</span> {createdAtLabel}
+                            </p>
+                          </div>
+                          {enquiry.status === 'accepted' && enquiry.lawyerId?.userId?.email && (
+                            <a
+                              href={`mailto:${enquiry.lawyerId.userId.email}`}
+                              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-3 py-2 text-sm font-semibold text-[#344054] transition hover:bg-[#F8FAFC]"
+                            >
+                              Contact lawyer
+                            </a>
+                          )}
+                        </div>
+
+                        {enquiry.enquiryMessage && (
+                          <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[#344054]">
+                            {enquiry.enquiryMessage}
+                          </p>
+                        )}
+
                         {enquiry.bookingContext && (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <span className="bg-[#EFF6FF] text-[#1E40AF] px-2 py-1 rounded text-xs">{enquiry.bookingContext.service?.name}</span>
-                            <span className="bg-[#ECFDF5] text-[#166534] px-2 py-1 rounded text-xs">{enquiry.bookingContext.date}</span>
-                            <span className="bg-[#FEF3C7] text-[#92400E] px-2 py-1 rounded text-xs">{enquiry.bookingContext.timeSlot}</span>
-                            <span className="bg-[#F3F4F6] text-[#4B5563] px-2 py-1 rounded text-xs capitalize">{enquiry.bookingContext.consultationType}</span>
+                          <div className="mt-4 rounded-lg border border-[#E5EAF0] bg-[#F8FAFC] p-3 sm:p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-[#667085]">Booking request</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {enquiry.bookingContext.date && <Badge variant="outline" size="sm">{enquiry.bookingContext.date}</Badge>}
+                              {enquiry.bookingContext.timeSlot && <Badge variant="outline" size="sm">{enquiry.bookingContext.timeSlot}</Badge>}
+                              {enquiry.bookingContext.consultationType && (
+                                <Badge variant="info" size="sm" className="capitalize">{enquiry.bookingContext.consultationType}</Badge>
+                              )}
+                            </div>
                           </div>
                         )}
-                      </div>
-                      <div className="flex gap-2">
-                        {enquiry.status === 'pending' && (
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#92400E]">Pending</span>
-                        )}
+
                         {enquiry.status === 'accepted' && (
-                          <>
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#ECFDF5] text-[#166534]">Accepted</span>
-                            <a href={`mailto:${enquiry.lawyerId?.userId?.email}`} className="bg-[#1B2A4A] text-white px-4 py-2 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">Contact Lawyer</a>
-                          </>
+                          <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF2F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-[#667085]">The lawyer accepted your enquiry. Continue to book your consultation.</p>
+                            <button
+                              type="button"
+                              onClick={() => handleBookFromAcceptedLead(enquiry)}
+                              disabled={bookingLoading === enquiry._id}
+                              className="inline-flex items-center justify-center rounded-lg bg-[#00A6A6] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#008F8F] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {bookingLoading === enquiry._id ? 'Preparing booking…' : 'Book consultation'}
+                            </button>
+                          </div>
                         )}
-                        {enquiry.status === 'booked' && (
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#EFF6FF] text-[#1E40AF]">Booked</span>
+
+                        {enquiry.status === 'booked' && enquiry.paymentStatus === 'paid' && (
+                          <div className="mt-4 rounded-lg border border-[#5DBB63]/20 bg-[#ECFDF5] p-4">
+                            <p className="font-semibold text-[#166534]">Booking confirmed</p>
+                            <p className="mt-1 text-sm text-[#1B2A4A]">Your consultation is booked. The lawyer will provide a meeting link.</p>
+                          </div>
                         )}
-                        {enquiry.status === 'declined' && (
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FEF2F2] text-[#991B1B]">Declined</span>
+                        {enquiry.status === 'booked' && enquiry.paymentStatus === 'unpaid' && (
+                          <a
+                            href={`/payment/checkout?appointmentId=${enquiry.bookingContext?.appointmentId || ''}&amount=${enquiry.bookingContext?.totalAmount || enquiry.bookingContext?.consultationFee || ''}`}
+                            className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#F59E0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D97706]"
+                          >
+                            Complete payment
+                          </a>
                         )}
-                      </div>
-                    </div>
-                    {enquiry.status === 'accepted' && (
-                      <button onClick={() => handleBookFromAcceptedLead(enquiry)} disabled={bookingLoading === enquiry._id} className="mt-4 w-full bg-[#00A6A6] text-white py-2.5 rounded-lg hover:bg-[#008F8F] font-semibold text-sm transition-colors disabled:opacity-50">
-                        {bookingLoading === enquiry._id ? 'Booking...' : 'Book Consultation'}
-                      </button>
-                    )}
-                    {enquiry.status === 'booked' && enquiry.paymentStatus === 'paid' && enquiry.bookingContext?.consultationType && (
-                      <div className="mt-4 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
-                        <p className="font-semibold text-[#166534] mb-2">Booking Confirmed</p>
-                        <p className="text-sm text-[#1B2A4A]">Your consultation has been booked. A meeting link will be provided by the lawyer.</p>
-                      </div>
-                    )}
-                    {enquiry.status === 'booked' && enquiry.paymentStatus === 'unpaid' && (
-                      <a href={`/payment/checkout?appointmentId=${enquiry.bookingContext?.appointmentId || ''}&amount=${enquiry.bookingContext?.totalAmount || enquiry.bookingContext?.consultationFee || ''}`} className="mt-4 inline-block bg-[#F59E0B] text-white px-4 py-2.5 rounded-lg hover:bg-[#D97706] font-semibold text-sm transition-colors">Complete Payment</a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -265,8 +479,8 @@ export default function ClientDashboard() {
           </div>
         )}
 
-        {/* Enquiries */}
-        {activeSection === 'enquiries' && (
+        {/* Profile */}
+        {activeSection === 'profile' && (
           <div>
             <div className="mb-8"><h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Profile Settings</h1><p className="text-[#667085] mt-1">Update your personal information</p></div>
             <form onSubmit={handleProfileUpdate} className="bg-white rounded-xl border border-[#E5EAF0] p-6 max-w-xl space-y-5">
