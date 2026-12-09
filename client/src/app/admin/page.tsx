@@ -828,10 +828,18 @@ export default function AdminDashboard() {
 
           {/* Platform Guide */}
           {activeSection === "guide" && (
-            <div>
-              <div className="mb-6"><p className="text-[#667085] text-sm">Step-by-step guide for using the platform across all roles</p></div>
+            <div className="space-y-6">
+              <div className="rounded-xl border border-[#00A6A6]/20 bg-gradient-to-r from-[#EFFBFA] to-white p-5 md:p-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#008F8F]">Platform workflow · current</p>
+                <h2 className="mt-2 text-lg font-bold text-[#1B2A4A]">How consultations and enquiries work</h2>
+                <p className="mt-2 max-w-4xl text-sm leading-6 text-[#475569]">
+                  Enquiries and booking requests are free. The client pays only after the lawyer accepts and a consultation is booked:
+                  the consultation fee plus a 3.9% client surcharge. A separate 3.9% commission on consultation earnings is tracked for
+                  the lawyer and deducted when they request a payout.
+                </p>
+              </div>
 
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid items-start gap-6 lg:grid-cols-3">
                 {/* Client Guide */}
                 <div className="bg-white rounded-xl border border-[#E5EAF0] p-6">
                   <div className="flex items-center gap-3 mb-4 pb-3 border-b border-[#E5EAF0]">
@@ -840,14 +848,13 @@ export default function AdminDashboard() {
                   </div>
                   <ol className="space-y-3">
                     {[
-                      { step: "1", title: "Register & Verify", desc: "Create an account and verify your email address." },
-                      { step: "2", title: "Browse Lawyers", desc: "Search the directory by practice area, location, or availability." },
-                      { step: "3", title: "View Profile", desc: "Review credentials, ratings, reviews, and consultation fees." },
-                      { step: "4", title: "Book Consultation", desc: "Select a service, pick a date & time, and submit your booking request." },
-                      { step: "5", title: "Wait for Acceptance", desc: "The lawyer reviews your request and accepts or declines." },
-                      { step: "6", title: "Complete Payment", desc: "Once accepted, pay via Paystack (consultation fee + platform fee)." },
-                      { step: "7", title: "Join Consultation", desc: "A Google Meet link is generated — click to join at the scheduled time." },
-                      { step: "8", title: "Leave a Review", desc: "After the consultation is marked complete, rate and review the lawyer." },
+                      { step: "1", title: "Create an account", desc: "Register as a client and verify your email. Email verification is required to send an enquiry or booking request." },
+                      { step: "2", title: "Find a professional", desc: "Browse verified profiles and review practice areas, profile details, fees, and availability." },
+                      { step: "3", title: "Send a free enquiry", desc: "Ask a question or submit a booking request with a preferred service, date, and time. There is no enquiry or unlock charge." },
+                      { step: "4", title: "Wait for the lawyer", desc: "The lawyer reviews the request and accepts or declines it. An accepted enquiry is not yet a paid consultation." },
+                      { step: "5", title: "Book and pay", desc: "After acceptance, confirm the appointment and pay securely through Paystack. The total is the consultation fee plus a 3.9% client surcharge." },
+                      { step: "6", title: "Attend your consultation", desc: "After successful payment, check My Appointments for confirmation and use the meeting link provided for the session." },
+                      { step: "7", title: "Track your requests", desc: "Use My Enquiries to see status updates and next steps, and Appointments to manage bookings and payments." },
                     ].map((item) => (
                       <li key={item.step} className="flex gap-3">
                         <span className="w-6 h-6 bg-[#1B2A4A] text-white rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">{item.step}</span>
@@ -864,18 +871,17 @@ export default function AdminDashboard() {
                 <div className="bg-white rounded-xl border border-[#E5EAF0] p-6">
                   <div className="flex items-center gap-3 mb-4 pb-3 border-b border-[#E5EAF0]">
                     <span className="text-2xl">⚖️</span>
-                    <h2 className="text-lg font-bold text-[#1B2A4A]">Lawyer Flow</h2>
+                    <h2 className="text-lg font-bold text-[#1B2A4A]">Lawyer / Professional Flow</h2>
                   </div>
                   <ol className="space-y-3">
                     {[
-                      { step: "1", title: "Register as Lawyer", desc: "Create an account with the lawyer role and verify your email." },
-                      { step: "2", title: "Complete Profile", desc: "Fill in SCN number, bar info, practice areas, consultation fee, and availability." },
-                      { step: "3", title: "Submit Verification", desc: "Upload verification documents and await admin approval." },
-                      { step: "4", title: "Receive Enquiries", desc: "Clients send booking requests — review and accept or decline them." },
-                      { step: "5", title: "Manage Appointments", desc: "View upcoming consultations, generate Google Meet links, and join sessions." },
-                      { step: "6", title: "Mark Complete", desc: "After the consultation, mark it as completed so the client can leave a review." },
-                      { step: "7", title: "Track Earnings", desc: "Monitor your wallet balance, total earned, and transaction history." },
-                      { step: "8", title: "Request Payout", desc: "Set up bank details in Payout Settings, then request a withdrawal from your wallet." },
+                      { step: "1", title: "Register and complete your profile", desc: "Create a lawyer/professional account, verify your email, and add your category, credentials, services, fee, availability, and payout bank details." },
+                      { step: "2", title: "Submit for verification", desc: "Send your professional verification for review. Only verified profiles appear in the public directory." },
+                      { step: "3", title: "Respond to enquiries", desc: "Review new enquiries and booking requests, then accept or decline. Enquiries are free; no lawyer unlock fee is charged." },
+                      { step: "4", title: "Prepare accepted consultations", desc: "The client confirms the appointment and pays. Then manage the appointment, generate a meeting link when available or add one manually, and mark the session complete." },
+                      { step: "5", title: "Review your wallet", desc: "Track consultation earnings, balances, platform fees owed, and wallet transactions in the dashboard." },
+                      { step: "6", title: "Request a payout", desc: "Keep bank details up to date and request a payout from your available balance. A separate 3.9% commission on consultation earnings is deducted at payout." },
+                      { step: "7", title: "Use optional services", desc: "Depending on your profile and account, browse client job posts, submit proposals, and manage Fractional GC requests and proposals." },
                     ].map((item) => (
                       <li key={item.step} className="flex gap-3">
                         <span className="w-6 h-6 bg-[#00A6A6] text-white rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">{item.step}</span>
@@ -896,12 +902,12 @@ export default function AdminDashboard() {
                   </div>
                   <ol className="space-y-3">
                     {[
-                      { step: "1", title: "Dashboard Overview", desc: "Monitor platform stats: lawyers, clients, leads, subscriptions, and featured listings." },
-                      { step: "2", title: "Verify Lawyers", desc: "Review lawyer profiles and documents — approve or reject. Rejected lawyers can be re-approved." },
-                      { step: "3", title: "Manage Users", desc: "View all users, suspend or activate accounts as needed." },
-                      { step: "4", title: "Process Payouts", desc: "Review lawyer payout requests — approve, reject, or mark as processed." },
-                      { step: "5", title: "Track Revenue", desc: "Monitor consultation transactions, platform fees, lawyer earnings, and subscription revenue." },
-                      { step: "6", title: "Platform Guide", desc: "Reference this guide for platform usage across all roles." },
+                      { step: "1", title: "Monitor the dashboard", desc: "Review platform analytics and current activity across users, professionals, consultations, subscriptions, and featured listings." },
+                      { step: "2", title: "Review professional verification", desc: "Inspect submitted professional profiles and verification materials, then approve or reject applications." },
+                      { step: "3", title: "Manage users and content", desc: "Review user accounts, update account status, manage blog content, and configure available plans and platform settings." },
+                      { step: "4", title: "Process payouts", desc: "Review lawyer payout requests and update their processing status from the Payouts section." },
+                      { step: "5", title: "Review revenue and analytics", desc: "Use Revenue for platform earnings, fees, and transaction history. The Reports section is currently marked as coming soon." },
+                      { step: "6", title: "Manage specialist programs", desc: "Review Pro Bono applications and volunteers, and oversee Fractional GC requests and proposals from their dedicated sections." },
                     ].map((item) => (
                       <li key={item.step} className="flex gap-3">
                         <span className="w-6 h-6 bg-[#5DBB63] text-white rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">{item.step}</span>
@@ -912,6 +918,24 @@ export default function AdminDashboard() {
                       </li>
                     ))}
                   </ol>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#E5EAF0] bg-white p-5 md:p-6">
+                <h2 className="text-lg font-bold text-[#1B2A4A]">Additional platform pathways</h2>
+                <div className="mt-4 grid gap-4 md:grid-cols-3">
+                  <div className="rounded-lg bg-[#F8FAFC] p-4">
+                    <p className="font-semibold text-[#1B2A4A]">Legal jobs</p>
+                    <p className="mt-1 text-sm leading-5 text-[#667085]">Clients can post a legal job; lawyers and professionals can submit proposals for the client to review.</p>
+                  </div>
+                  <div className="rounded-lg bg-[#F8FAFC] p-4">
+                    <p className="font-semibold text-[#1B2A4A]">Pro Bono</p>
+                    <p className="mt-1 text-sm leading-5 text-[#667085]">Clients can apply for pro bono support, and lawyers can register as volunteers. Admins review applications and volunteer registrations.</p>
+                  </div>
+                  <div className="rounded-lg bg-[#F8FAFC] p-4">
+                    <p className="font-semibold text-[#1B2A4A]">Fractional GC</p>
+                    <p className="mt-1 text-sm leading-5 text-[#667085]">Eligible clients can request ongoing legal support; lawyers can respond with proposals for the client to accept or reject.</p>
+                  </div>
                 </div>
               </div>
             </div>
