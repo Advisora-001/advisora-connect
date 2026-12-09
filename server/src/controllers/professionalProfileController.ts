@@ -8,6 +8,31 @@ import PayoutRequest from '../models/PayoutRequest';
 import { AuthRequest } from '../middleware/auth';
 import { getOrCreateWallet } from '../services/wallet';
 
+const normalizePublicProfileFields = (profile: {
+  specialization?: string;
+  practiceAreas?: string[];
+  consultationFee?: number;
+  categoryData?: Record<string, any>;
+}) => {
+  const legacyPracticeAreas = profile.categoryData?.practiceAreas ?? profile.categoryData?.specializations;
+  const categoryPracticeAreas = Array.isArray(legacyPracticeAreas)
+    ? legacyPracticeAreas.filter((area: unknown): area is string => typeof area === 'string')
+    : [];
+  const practiceAreas = profile.practiceAreas?.length ? profile.practiceAreas : categoryPracticeAreas;
+  const legacySpecialization =
+    typeof profile.categoryData?.specialization === 'string' ? profile.categoryData.specialization : '';
+  const specialization = profile.specialization?.trim() || legacySpecialization || practiceAreas[0] || '';
+  const legacyConsultationFee = profile.categoryData?.consultationFee;
+  const consultationFee =
+    typeof profile.consultationFee === 'number' && profile.consultationFee > 0
+      ? profile.consultationFee
+      : typeof legacyConsultationFee === 'number' && legacyConsultationFee > 0
+        ? legacyConsultationFee
+        : profile.consultationFee ?? 0;
+
+  return { specialization, practiceAreas, consultationFee };
+};
+
 // @desc    Get public lawyer profiles for professionals page
 // @route   GET /api/professionals
 const getProfessionals = async (req: Request, res: Response) => {
@@ -99,14 +124,12 @@ const getProfessionals = async (req: Request, res: Response) => {
 
     const transformed = lawyerProfiles.map((l: any) => {
       const obj = l.toObject ? l.toObject() : l;
-      const categoryData = obj.categoryData || {};
 
       return {
         _id: obj._id,
         userId: obj.userId,
         photo: obj.photo || '',
-        specialization: obj.specialization || '',
-        practiceAreas: obj.practiceAreas || categoryData.practiceAreas || (obj.specialization ? [obj.specialization] : []),
+        ...normalizePublicProfileFields(obj),
         bio: obj.bio || '',
         officeAddress: obj.officeAddress || '',
         city: obj.city || '',
@@ -117,7 +140,6 @@ const getProfessionals = async (req: Request, res: Response) => {
         verificationBadge: obj.verificationBadge || false,
         rating: obj.rating || 0,
         reviewCount: obj.reviewCount || 0,
-        consultationFee: categoryData.consultationFee || obj.consultationFee || 0,
         isAvailable: obj.isAvailable ?? true,
         availableDays: obj.availableDays || [],
         availableHours: obj.availableHours || '9:00 AM - 5:00 PM',
@@ -152,8 +174,7 @@ const getProfessionalById = async (req: Request, res: Response) => {
       _id: lawyer._id,
       userId: lawyer.userId,
       photo: lawyer.photo || '',
-      specialization: lawyer.specialization || lawyer.practiceAreas?.[0] || '',
-      practiceAreas: lawyer.practiceAreas || [],
+      ...normalizePublicProfileFields(lawyer),
       bio: lawyer.bio || '',
       officeAddress: lawyer.officeAddress || '',
       city: lawyer.city || '',
@@ -164,7 +185,6 @@ const getProfessionalById = async (req: Request, res: Response) => {
       verificationBadge: lawyer.verificationBadge || false,
       rating: lawyer.rating || 0,
       reviewCount: lawyer.reviewCount || 0,
-      consultationFee: lawyer.consultationFee || 0,
       isAvailable: lawyer.isAvailable ?? true,
       availableDays: lawyer.availableDays || [],
       availableHours: lawyer.availableHours || '9:00 AM - 5:00 PM',
