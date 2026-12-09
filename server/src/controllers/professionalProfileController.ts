@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import LawyerProfile from '../models/LawyerProfile';
 import User from '../models/User';
 import ProfessionalCategory from '../models/ProfessionalCategory';
@@ -196,10 +197,11 @@ const updateProfile = async (req: AuthRequest, res: Response) => {
     }
 
     const { profileId } = req.body;
-    const profile = await LawyerProfile.findOne({
-      userId,
-      ...(profileId ? { _id: profileId } : {}),
-    });
+    if (typeof profileId !== 'string' || !mongoose.isValidObjectId(profileId)) {
+      return res.status(400).json({ message: 'A valid profile ID is required' });
+    }
+
+    const profile = await LawyerProfile.findOne({ userId, _id: profileId });
     if (!profile) {
       return res.status(404).json({ message: 'Lawyer profile not found' });
     }

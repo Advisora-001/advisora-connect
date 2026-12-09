@@ -16,6 +16,19 @@ import { PLATFORM_FEE_AMOUNT } from "@/lib/api";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TIME_OPTIONS_FROM = ["8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM"];
 const TIME_OPTIONS_TO = ["12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM"];
+const ENQUIRY_FILTERS = [
+  { value: "all", label: "All enquiries" },
+  { value: "pending", label: "Pending" },
+  { value: "accepted", label: "Accepted" },
+  { value: "booked", label: "Booked" },
+  { value: "declined", label: "Declined" },
+] as const;
+const ENQUIRY_STATUS_STYLES = {
+  pending: { label: "Awaiting response", variant: "warning" as const },
+  accepted: { label: "Accepted", variant: "success" as const },
+  booked: { label: "Booked", variant: "info" as const },
+  declined: { label: "Declined", variant: "danger" as const },
+};
 
 export default function ProfessionalDashboard() {
   const { user, profile, loading: authLoading, refreshUser } = useAuth();
@@ -29,6 +42,8 @@ export default function ProfessionalDashboard() {
   const [showMeetingInput, setShowMeetingInput] = useState<string | null>(null);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [profileForm, setProfileForm] = useState<any>({});
+  const [enquiryFilter, setEnquiryFilter] = useState<(typeof ENQUIRY_FILTERS)[number]["value"]>("all");
+  const [enquirySearch, setEnquirySearch] = useState("");
   const [showEnquiryModal, setShowEnquiryModal] = useState(false);
   const [enquiryMsg, setEnquiryMsg] = useState("");
 
@@ -42,7 +57,13 @@ export default function ProfessionalDashboard() {
   // Featured listing hooks
   const { data: featuredStatus, refetch: refetchFeatured } = useFeaturedListingStatus(professional?._id ?? null);
   const { mutate: purchaseFeatured } = usePurchaseFeaturedListing();
-  const { data: leadsData, isLoading: leadsLoading, refetch: refetchLeads } = useLeads();
+  const {
+    data: leadsData,
+    isLoading: leadsLoading,
+    isFetching: leadsFetching,
+    isError: leadsError,
+    refetch: refetchLeads,
+  } = useLeads();
   const dashboardRole = user?.role === "lawyer" ? "lawyer" : "professional";
   const hasDashboardRole = user?.role === "lawyer" || user?.role === "professional";
   const { data: appointmentsData, isLoading: apptLoading, refetch: refetchAppointments } =
@@ -163,13 +184,36 @@ export default function ProfessionalDashboard() {
   const pendingEnquiries = leads.filter((l: any) => l.status === "pending");
   const acceptedEnquiries = leads.filter((l: any) => l.status === "accepted");
   const bookedEnquiries = leads.filter((l: any) => l.status === "booked");
+  const declinedEnquiries = leads.filter((l: any) => l.status === "declined");
   const unpaidLeads = leads.filter((l: any) => l.paymentStatus === "unpaid");
+  const normalizedEnquirySearch = enquirySearch.trim().toLowerCase();
+  const visibleEnquiries = leads
+    .filter((lead: any) => enquiryFilter === "all" || lead.status === enquiryFilter)
+    .filter((lead: any) => {
+      if (!normalizedEnquirySearch) return true;
+      return `${lead.clientName || ""} ${lead.enquiryMessage || ""}`
+        .toLowerCase()
+        .includes(normalizedEnquirySearch);
+    })
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const enquiryCounts = {
+    all: leads.length,
+    pending: pendingEnquiries.length,
+    accepted: acceptedEnquiries.length,
+    booked: bookedEnquiries.length,
+    declined: declinedEnquiries.length,
+  };
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!profileForm._id) {
+      showToast.error("Your professional profile could not be loaded. Refresh and try again.");
+      return;
+    }
+
     setActionLoading("profile");
     try {
-      const dataToSave = { ...profileForm };
+      const dataToSave = { ...profileForm, profileId: profileForm._id };
       if (dataToSave.availableFrom && dataToSave.availableTo) {
         dataToSave.availableHours = `${dataToSave.availableFrom} - ${dataToSave.availableTo}`;
       }
@@ -627,76 +671,217 @@ const handleSubmitVerification = async () => {
 
         {/* Enquiries */}
         {activeSection === "enquiries" && (
-          <div>
-            <div className="mb-8">
-              <h1 className="text-2xl font-bold text-[#1B2A4A] tracking-tight">Client Enquiries</h1>
-              <p className="text-[#667085] mt-1">Manage incoming client enquiries and booking requests</p>
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-[#1B2A4A]">Client Enquiries</h1>
+                <p className="mt-1 text-[#667085]">Review messages and respond to new client enquiries.</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => refetchLeads()}
+                disabled={leadsFetching}
+                aria-label="Refresh enquiries"
+              >
+                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7v5h-5M4 17v-5h5m10.2-2A7.5 7.5 0 006.4 6.4L4 9m16 6-2.4 2.6A7.5 7.5 0 014.8 14" />
+                </svg>
+                {leadsFetching ? "Refreshing…" : "Refresh"}
+              </Button>
             </div>
-            <Card>
-              {leadsLoading ? (
-                <div className="space-y-4">
-                  {[...Array(3)].map((_, i) => (
-                    <Skeleton key={i} variant="rectangular" className="rounded-xl bg-white border border-[#E5EAF0] p-5" style={{ minHeight: 120 }} />
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                { label: "All enquiries", count: enquiryCounts.all, color: "text-[#1B2A4A]", icon: "✉" },
+                { label: "Awaiting response", count: enquiryCounts.pending, color: "text-[#B45309]", icon: "◷" },
+                { label: "Accepted", count: enquiryCounts.accepted, color: "text-[#15803D]", icon: "✓" },
+                { label: "Booked", count: enquiryCounts.booked, color: "text-[#1D4ED8]", icon: "▣" },
+              ].map((item) => (
+                <Card key={item.label} padding="md" className="border-[#E5EAF0] shadow-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-[#667085]">{item.label}</p>
+                      <p className={`mt-2 text-2xl font-bold ${item.color}`}>{item.count}</p>
+                    </div>
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5F7FA] text-lg ${item.color}`} aria-hidden="true">
+                      {item.icon}
+                    </span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            <Card padding="none" className="overflow-hidden border-[#E5EAF0] shadow-sm">
+              <div className="border-b border-[#E5EAF0] p-4 sm:p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="relative w-full lg:max-w-sm">
+                    <label className="sr-only" htmlFor="enquiry-search">Search enquiries</label>
+                    <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path strokeLinecap="round" d="m16 16 4 4" />
+                    </svg>
+                    <input
+                      id="enquiry-search"
+                      type="search"
+                      value={enquirySearch}
+                      onChange={(event) => setEnquirySearch(event.target.value)}
+                      placeholder="Search name or message"
+                      className="w-full rounded-lg border border-[#E5EAF0] bg-white py-2.5 pl-10 pr-3 text-sm text-[#1B2A4A] outline-none transition focus:border-[#00A6A6] focus:ring-2 focus:ring-[#00A6A6]/15"
+                    />
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter enquiries by status">
+                    {ENQUIRY_FILTERS.map((filter) => (
+                      <button
+                        key={filter.value}
+                        type="button"
+                        aria-pressed={enquiryFilter === filter.value}
+                        onClick={() => setEnquiryFilter(filter.value)}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition ${
+                          enquiryFilter === filter.value
+                            ? "bg-[#1B2A4A] text-white shadow-sm"
+                            : "bg-[#F5F7FA] text-[#667085] hover:bg-[#EEF2F7] hover:text-[#1B2A4A]"
+                        }`}
+                      >
+                        {filter.label}
+                        <span className={`rounded-full px-1.5 py-0.5 text-xs ${
+                          enquiryFilter === filter.value ? "bg-white/15 text-white" : "bg-white text-[#667085]"
+                        }`}>
+                          {enquiryCounts[filter.value]}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {leadsError ? (
+                <div className="px-6 py-14 text-center" role="alert">
+                  <p className="font-semibold text-[#1B2A4A]">We couldn’t load your enquiries.</p>
+                  <p className="mt-1 text-sm text-[#667085]">Check your connection and try again.</p>
+                  <Button type="button" className="mt-4" size="sm" onClick={() => refetchLeads()} loading={leadsFetching}>
+                    Try again
+                  </Button>
+                </div>
+              ) : leadsLoading ? (
+                <div className="space-y-4 p-4 sm:p-5" aria-label="Loading enquiries">
+                  {[...Array(3)].map((_, index) => (
+                    <Skeleton key={index} variant="rectangular" className="rounded-xl bg-white p-5" style={{ minHeight: 150 }} />
                   ))}
                 </div>
               ) : leads.length === 0 ? (
-                <div className="p-12 text-center text-[#667085]">No enquiries yet.</div>
+                <div className="px-6 py-16 text-center">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF2F7] text-[#667085]" aria-hidden="true">
+                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 6.75A2.25 2.25 0 015.25 4.5h13.5A2.25 2.25 0 0121 6.75v10.5a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 17.25V6.75Zm0 .75 7.76 5.17a2.25 2.25 0 002.48 0L21 7.5" />
+                    </svg>
+                  </span>
+                  <h2 className="mt-4 font-semibold text-[#1B2A4A]">No enquiries yet</h2>
+                  <p className="mt-1 text-sm text-[#667085]">New client messages will appear here.</p>
+                </div>
+              ) : visibleEnquiries.length === 0 ? (
+                <div className="px-6 py-16 text-center">
+                  <h2 className="font-semibold text-[#1B2A4A]">No matching enquiries</h2>
+                  <p className="mt-1 text-sm text-[#667085]">Try another status or search term.</p>
+                  <button
+                    type="button"
+                    className="mt-3 text-sm font-semibold text-[#008F8F] hover:underline"
+                    onClick={() => {
+                      setEnquiryFilter("all");
+                      setEnquirySearch("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
               ) : (
-                <div className="divide-y divide-[#E5EAF0]">
-                  {leads.map((lead: any) => (
-                    <div key={lead._id} className="p-5 hover:bg-[#F5F7FA] transition-colors">
-                      <div className="mb-3">
-                        <p className="font-semibold text-[#1B2A4A]">{lead.enquiryMessage?.substring(0, 100)}{lead.enquiryMessage?.length > 100 ? "..." : ""}</p>
-                        <p className="text-sm text-[#667085] mt-1">{new Date(lead.createdAt).toLocaleDateString()} • {lead.clientName}</p>
+                <div className="divide-y divide-[#E5EAF0]" aria-live="polite">
+                  {visibleEnquiries.map((lead: any) => {
+                    const status = ENQUIRY_STATUS_STYLES[lead.status as keyof typeof ENQUIRY_STATUS_STYLES];
+                    const createdAt = new Date(lead.createdAt);
+                    const createdAtLabel = Number.isNaN(createdAt.getTime())
+                      ? "Date unavailable"
+                      : createdAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+                    return (
+                      <article key={lead._id} className="p-4 transition-colors hover:bg-[#FAFBFC] sm:p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="font-semibold text-[#1B2A4A]">{lead.clientName || "Client"}</h2>
+                              <Badge variant={status?.variant ?? "outline"} size="sm" dot>
+                                {status?.label ?? lead.status}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs text-[#667085]">{createdAtLabel}</p>
+                          </div>
+                          {lead.status === "pending" && (
+                            <Badge variant="success" size="sm">Free enquiry</Badge>
+                          )}
+                        </div>
+
+                        <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[#344054]">
+                          {lead.enquiryMessage || "No message provided."}
+                        </p>
+
                         {lead.bookingContext && (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <Badge variant="info" size="sm">{lead.bookingContext.service?.name}</Badge>
-                            <Badge variant="default" size="sm">{lead.bookingContext.date}</Badge>
-                            <Badge variant="success" size="sm">{lead.bookingContext.timeSlot}</Badge>
-                            <Badge variant="outline" size="sm" className="capitalize">{lead.bookingContext.consultationType}</Badge>
+                          <div className="mt-4 rounded-lg border border-[#E5EAF0] bg-[#F8FAFC] p-3 sm:p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-[#667085]">Booking request</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {lead.bookingContext.service?.name && (
+                                <Badge variant="info" size="sm">{lead.bookingContext.service.name}</Badge>
+                              )}
+                              {lead.bookingContext.date && (
+                                <Badge variant="outline" size="sm">{lead.bookingContext.date}</Badge>
+                              )}
+                              {lead.bookingContext.timeSlot && (
+                                <Badge variant="outline" size="sm">{lead.bookingContext.timeSlot}</Badge>
+                              )}
+                              {lead.bookingContext.consultationType && (
+                                <Badge variant="default" size="sm" className="capitalize">
+                                  {lead.bookingContext.consultationType}
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         )}
-                      </div>
-                      {lead.status === "pending" && (
-                        <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20 animate-fade-in">
-                          <div className="flex items-center justify-between mb-2">
-                            <p className="font-semibold text-[#166534]">Free enquiry</p>
-                            <Badge variant="success" size="sm">Enquiry is free</Badge>
-                          </div>
-                          <p className="text-[#1B2A4A] text-sm">Client contact details are private.</p>
-                          <div className="mt-3 flex gap-3">
-                            <Button
-                              onClick={() => handleRespond(lead._id, "accepted")}
-                              disabled={lead.responding || actionLoading === lead._id}
-                              variant="success"
-                              size="sm"
-                            >
-                              {actionLoading === lead._id ? "..." : "Accept"}
-                            </Button>
-                            <Button
-                              onClick={() => handleRespond(lead._id, "declined")}
-                              disabled={lead.responding || actionLoading === lead._id}
-                              variant="danger"
-                              size="sm"
-                            >
-                              {actionLoading === lead._id ? "..." : "Decline"}
-                            </Button>
-                          </div>
+
+                        <div className="mt-4 flex flex-col gap-3 border-t border-[#EEF2F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="text-xs text-[#667085]">Client contact details remain private.</p>
+                          {lead.status === "pending" ? (
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                onClick={() => handleRespond(lead._id, "accepted")}
+                                disabled={lead.responding}
+                                loading={actionLoading === lead._id}
+                                variant="success"
+                                size="sm"
+                              >
+                                Accept enquiry
+                              </Button>
+                              <Button
+                                type="button"
+                                onClick={() => handleRespond(lead._id, "declined")}
+                                disabled={lead.responding || actionLoading === lead._id}
+                                variant="outline"
+                                size="sm"
+                              >
+                                Decline
+                              </Button>
+                            </div>
+                          ) : lead.status === "accepted" ? (
+                            <p className="text-sm font-medium text-[#166534]">You accepted this enquiry.</p>
+                          ) : lead.status === "booked" ? (
+                            <p className="text-sm font-medium text-[#1E40AF]">This enquiry has been booked.</p>
+                          ) : lead.status === "declined" ? (
+                            <p className="text-sm font-medium text-[#991B1B]">You declined this enquiry.</p>
+                          ) : null}
                         </div>
-                      )}
-                      {lead.status === "accepted" && (
-                        <div className="mt-3 p-4 bg-[#ECFDF5] rounded-lg border border-[#5DBB63]/20">
-                          <p className="font-semibold text-[#166534]">Enquiry accepted</p>
-                        </div>
-                      )}
-                      {lead.status === "declined" && (
-                        <Badge variant="danger" size="sm">Declined</Badge>
-                      )}
-                      {lead.status === "booked" && (
-                        <Badge variant="info" size="sm">Booked</Badge>
-                      )}
-                    </div>
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </Card>

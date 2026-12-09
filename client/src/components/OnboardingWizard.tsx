@@ -535,8 +535,13 @@ export function LawyerOnboardingWizard() {
     if (currentStep === steps.length - 1) {
       setIsSubmitting(true);
       try {
+        if (!profile?._id) {
+          throw new Error('Your lawyer profile could not be loaded. Refresh and try again.');
+        }
+
         // Update profile
         await api.updateLawyerProfile({
+          profileId: profile._id,
           barNumber: data.barNumber,
           stateOfCall: data.stateOfCall,
           yearOfCall: data.yearOfCall,

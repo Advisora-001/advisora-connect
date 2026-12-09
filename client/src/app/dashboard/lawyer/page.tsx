@@ -51,7 +51,12 @@ export default function LawyerDashboard() {
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const dataToSave = { ...profileForm };
+    if (!profileForm._id) {
+      toast.error('Your lawyer profile could not be loaded. Refresh and try again.');
+      return;
+    }
+
+    const dataToSave = { ...profileForm, profileId: profileForm._id };
     if (dataToSave.availableFrom && dataToSave.availableTo) dataToSave.availableHours = `${dataToSave.availableFrom} - ${dataToSave.availableTo}`;
     try { await api.updateLawyerProfile(dataToSave); await refreshUser(); toast.success('Profile updated successfully!'); }
     catch (error) {
