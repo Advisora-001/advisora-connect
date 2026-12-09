@@ -34,6 +34,10 @@ export default function ProfessionalDashboard() {
 
   // Data fetching hooks
   const { data: professional, isLoading: profLoading, refetch: refetchProfessional } = useProfessional(profile?._id, !!profile?._id);
+  const categoryKey = profile?.category?.key ?? professional?.category?.key;
+  const registrationNumberField =
+    categoryKey === "tax" ? "taxIdNumber" : categoryKey === "accounting" ? "licenseNumber" : "barNumber";
+  const certificationField = categoryKey === "tax" ? "certifyingBody" : "stateOfCall";
 
   // Featured listing hooks
   const { data: featuredStatus, refetch: refetchFeatured } = useFeaturedListingStatus(professional?._id ?? null);
@@ -829,8 +833,52 @@ const handleSubmitVerification = async () => {
                 <Input label="Phone Number" type="tel" value={profileForm.phone || ""} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} placeholder="e.g., +234 800 000 0000" />
 
                 <div className="grid grid-cols-2 gap-5">
-                  <Input label="SCN / License Number *" value={profileForm.barNumber || profileForm.licenseNumber || profileForm.taxIdNumber || ""} onChange={(e) => setProfileForm({ ...profileForm, [professional?.category?.key === 'tax' ? 'taxIdNumber' : professional?.category?.key === 'accounting' ? 'licenseNumber' : 'barNumber']: e.target.value })} required placeholder={professional?.category?.key === 'tax' ? 'Enter tax ID number' : professional?.category?.key === 'accounting' ? 'Enter license number' : 'Enter SCN number'} />
-                  <Input label="State / Certifying Body *" value={profileForm.stateOfCall || profileForm.certifyingBody || ""} onChange={(e) => setProfileForm({ ...profileForm, [professional?.category?.key === 'tax' ? 'certifyingBody' : 'stateOfCall']: e.target.value })} required placeholder={professional?.category?.key === 'tax' ? 'Enter certifying body' : 'Enter state'} />
+                  <Input
+                    label="SCN / License Number *"
+                    value={
+                      profileForm.categoryData?.[registrationNumberField] ??
+                      profileForm[registrationNumberField] ??
+                      profileForm.barNumber ??
+                      profileForm.licenseNumber ??
+                      profileForm.taxIdNumber ??
+                      ""
+                    }
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setProfileForm((current: any) => ({
+                        ...current,
+                        [registrationNumberField]: value,
+                        categoryData: { ...current.categoryData, [registrationNumberField]: value },
+                      }));
+                    }}
+                    required
+                    placeholder={
+                      categoryKey === "tax"
+                        ? "Enter tax ID number"
+                        : categoryKey === "accounting"
+                          ? "Enter license number"
+                          : "Enter SCN number"
+                    }
+                  />
+                  <Input
+                    label="State / Certifying Body *"
+                    value={
+                      profileForm.categoryData?.[certificationField] ??
+                      profileForm[certificationField] ??
+                      profileForm.certifyingBody ??
+                      ""
+                    }
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setProfileForm((current: any) => ({
+                        ...current,
+                        [certificationField]: value,
+                        categoryData: { ...current.categoryData, [certificationField]: value },
+                      }));
+                    }}
+                    required
+                    placeholder={categoryKey === "tax" ? "Enter certifying body" : "Enter state"}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-5">

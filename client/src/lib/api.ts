@@ -408,7 +408,7 @@ class ApiClient {
   }
 
   updateLawyerProfile(data: unknown) {
-    return this.request<{ profile: unknown }>('/professionals/profile', { method: 'PUT', body: data });
+    return this.request<{ _id: string }>('/professionals/profile', { method: 'PUT', body: data });
   }
 
   submitProfessionalVerification(data: {

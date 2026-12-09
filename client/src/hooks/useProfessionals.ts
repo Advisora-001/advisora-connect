@@ -67,13 +67,11 @@ export function useUpdateLawyerProfile() {
 
   return useMutation({
     mutationFn: (data: unknown) => api.updateLawyerProfile(data),
-    onSuccess: (updatedProfile, _variables, context) => {
+    onSuccess: (updatedProfile) => {
       // Invalidate and refetch professional lists
       queryClient.invalidateQueries({ queryKey: professionalKeys.lists() });
-      // Update the specific professional detail cache
-      if (updatedProfile && typeof updatedProfile === 'object' && '_id' in updatedProfile) {
-        queryClient.setQueryData(professionalKeys.detail((updatedProfile as { _id: string })._id), updatedProfile);
-      }
+      // Reload the populated detail response rather than caching the raw update document.
+      queryClient.invalidateQueries({ queryKey: professionalKeys.detail(updatedProfile._id) });
     },
   });
 }
