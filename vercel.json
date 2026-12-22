@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
-  "buildCommand": "cd client && npm run build",
-  "outputDirectory": "client/.next",
-  "installCommand": "npm install && cd client && npm install"
+  "buildCommand": "if [ -d client ]; then cd client && npm run build; else npm run build; fi",
+  "outputDirectory": ".next",
+  "installCommand": "npm install; if [ -d client ]; then npm --prefix client install; fi"
 }
