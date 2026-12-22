@@ -182,6 +182,13 @@ class ApiClient {
     });
   }
 
+  resendVerification(email: string) {
+    return this.request<{ message: string }>('/auth/resend-verification', {
+      method: 'POST',
+      body: { email },
+    });
+  }
+
   resetPassword(token: string, password: string) {
     return this.request<{ message: string }>('/auth/reset-password', {
       method: 'POST',

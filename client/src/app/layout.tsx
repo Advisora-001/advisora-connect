@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
 import Image from "next/image";
+import Link from "next/link";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import CookieConsent from "@/components/CookieConsent";
@@ -8,11 +8,6 @@ import { AuthProvider } from "@/context/AuthContext";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { Toaster } from "@/components/ui/Toaster";
 import { SkipLink } from "@/components/SkipLink";
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
 
 export const metadata: Metadata = {
   title: "Advisora Connect — Find Trusted Lawyers Across Africa",
@@ -29,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[#F5F7FA] font-sans">
         <QueryProvider>
           <AuthProvider>
@@ -87,11 +82,11 @@ export default function RootLayout({
                 </a>
               </div>
               <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 mb-4">
-                <a href="/about" className="text-white/70 hover:text-white text-sm transition-colors">About Us</a>
-                <a href="/terms-of-use" className="text-white/70 hover:text-white text-sm transition-colors">Terms of Use</a>
-                <a href="/privacy-policy" className="text-white/70 hover:text-white text-sm transition-colors">Privacy Policy</a>
-                <a href="/data-protection" className="text-white/70 hover:text-white text-sm transition-colors">Data Protection</a>
-                <a href="/code-of-conduct" className="text-white/70 hover:text-white text-sm transition-colors">Code of Conduct</a>
+                <Link href="/about" className="text-white/70 hover:text-white text-sm transition-colors">About Us</Link>
+                <Link href="/terms-of-use" className="text-white/70 hover:text-white text-sm transition-colors">Terms of Use</Link>
+                <Link href="/privacy-policy" className="text-white/70 hover:text-white text-sm transition-colors">Privacy Policy</Link>
+                <Link href="/data-protection" className="text-white/70 hover:text-white text-sm transition-colors">Data Protection</Link>
+                <Link href="/code-of-conduct" className="text-white/70 hover:text-white text-sm transition-colors">Code of Conduct</Link>
               </div>
               <div className="text-center border-t border-white/10 pt-4">
                 <p className="text-white/80">&copy; 2026 Advisora Connect. All rights reserved.</p>

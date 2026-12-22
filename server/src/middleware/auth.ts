@@ -25,7 +25,8 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret') as JwtPayload;
+    if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET must be configured');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET) as JwtPayload;
     const user = await User.findById(decoded.id).select('-password');
     if (!user) {
       return res.status(401).json({ message: 'User not found' });

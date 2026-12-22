@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 
 const COOKIE_CONSENT_KEY = 'advisora_cookie_consent';
 
@@ -43,9 +44,9 @@ export default function CookieConsent() {
             <p className="font-semibold text-lg">Cookie Consent</p>
             <p className="text-sm text-gray-300 mt-1">
               We use essential cookies to ensure our platform functions properly. We do not use tracking or advertising cookies. By clicking "Accept All", you consent to the use of essential cookies. You can learn more in our{' '}
-              <a href="/privacy-policy" className="text-[#C5A55A] hover:underline font-medium">
+              <Link href="/privacy-policy" className="text-[#C5A55A] hover:underline font-medium">
                 Privacy Policy
-              </a>.
+              </Link>.
             </p>
           </div>
           <div className="flex gap-3 flex-shrink-0">

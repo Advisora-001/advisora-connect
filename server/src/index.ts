@@ -47,6 +47,10 @@ configureCloudinary();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
+  throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be configured');
+}
+
 // Middleware
 app.use(helmet());
 const allowedOrigins = [
@@ -61,8 +65,8 @@ const corsOptions: cors.CorsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
-    if (origin.endsWith('.vercel.app')) return callback(null, true);
-    callback(null, true);
+    if (origin === 'https://advisora-connect.vercel.app') return callback(null, true);
+    callback(new Error('Origin is not allowed by CORS'));
   },
   credentials: true,
 };

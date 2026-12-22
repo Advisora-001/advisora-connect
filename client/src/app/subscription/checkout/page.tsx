@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useEffect, useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useCreateSubscriptionCheckout } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui';
@@ -110,9 +111,9 @@ function SubscriptionCheckoutContent() {
 
             <p className="text-center text-xs text-[#94A3B8] mt-4">
               By proceeding, you agree to our{' '}
-              <a href="/terms-of-use" className="underline hover:text-[#1B2A4A]">Terms of Service</a>
+              <Link href="/terms-of-use" className="underline hover:text-[#1B2A4A]">Terms of Service</Link>
               {' and '}
-              <a href="/privacy-policy" className="underline hover:text-[#1B2A4A]">Privacy Policy</a>
+              <Link href="/privacy-policy" className="underline hover:text-[#1B2A4A]">Privacy Policy</Link>
             </p>
 
             <div className="mt-6 pt-6 border-t border-[#E5EAF0]">

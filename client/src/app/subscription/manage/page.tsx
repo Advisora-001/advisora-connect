@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useCurrentSubscription, useSubscriptionUsageQuery, useCancelSubscription, useReactivateSubscription, useChangePlan } from '@/hooks/useSubscription';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Modal, Badge } from '@/components/ui';
 import { showToast } from '@/components/ui/Toaster';
@@ -41,9 +42,9 @@ export default function SubscriptionManagePage() {
           </div>
           <h1 className="text-2xl font-bold text-[#1B2A4A] mb-2">No Active Subscription</h1>
           <p className="text-[#667085] mb-6">You're currently on the Free plan. Upgrade to unlock premium features.</p>
-          <a href="/subscription" className="inline-block bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">
+          <Link href="/subscription" className="inline-block bg-[#1B2A4A] text-white px-6 py-3 rounded-lg hover:bg-[#16213A] font-semibold text-sm transition-colors">
             View Plans
-          </a>
+          </Link>
         </div>
       </div>
     );

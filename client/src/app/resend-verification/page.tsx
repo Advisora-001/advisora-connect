@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import api from '@/lib/api';
 
 export default function ResendVerificationPage() {
   const [email, setEmail] = useState('');
@@ -16,19 +17,10 @@ export default function ResendVerificationPage() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/auth/resend-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setMessage(data.message || 'Verification email sent!');
-      } else {
-        setError(data.message || 'Failed to send email.');
-      }
-    } catch {
-      setError('Something went wrong. Please try again.');
+      const data = await api.resendVerification(email);
+      setMessage(data.message || 'Verification email sent!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
